@@ -1,5 +1,6 @@
 import { el } from "../dom.js";
 import * as fmt from "../format.js";
+import { amount } from "../figures.js";
 
 const GROUPS = [
   { id: "active", title: "Active" },
@@ -53,13 +54,15 @@ function statusBadge(status) {
   return el("span", { class: safe ? "badge badge-" + status : "badge" }, label);
 }
 
-function monthlyHint(sub, money) {
+function monthlyHint(sub, ctx, basis) {
   const eq = monthlyEq(sub);
   if (String(sub.cadence || "").toLowerCase() === "monthly" && fmt.isNum(eq)) return null;
-  return el("span", { class: "muted small num" }, fmt.isNum(eq) ? "≈ " + money(eq) + "/mo" : fmt.DASH + "/mo");
+  if (!fmt.isNum(eq)) return el("span", { class: "muted small num" }, fmt.DASH + "/mo");
+  if (ctx.hideAmounts) return el("span", { class: "muted small num" }, "≈ ", amount(ctx, eq, basis), "/mo");
+  return el("span", { class: "muted small num" }, "≈ " + ctx.money(eq) + "/mo");
 }
 
-function subscriptionRow(sub, accounts, money) {
+function subscriptionRow(sub, accounts, ctx, basis) {
   const note = typeof sub.note === "string" && sub.note !== "" ? sub.note : null;
   return el(
     "li",
@@ -73,11 +76,11 @@ function subscriptionRow(sub, accounts, money) {
       el("div", { class: "muted small" }, "Last " + fmt.date(sub.lastCharged) + " · Next " + fmt.date(sub.nextDue)),
       note ? el("div", { class: "muted small" }, note) : null
     ),
-    el("div", { class: "row-end" }, el("span", { class: "num" }, money(sub.amount)), monthlyHint(sub, money))
+    el("div", { class: "row-end" }, el("span", { class: "num" }, amount(ctx, sub.amount, basis)), monthlyHint(sub, ctx, basis))
   );
 }
 
-function groupCard(group, items, accounts, money) {
+function groupCard(group, items, accounts, ctx, basis) {
   const sorted = items.slice().sort(byMonthlyThenName);
   return el(
     "div",
@@ -91,7 +94,7 @@ function groupCard(group, items, accounts, money) {
     el(
       "ul",
       { class: "rows" },
-      sorted.map((sub) => subscriptionRow(sub, accounts, money))
+      sorted.map((sub) => subscriptionRow(sub, accounts, ctx, basis))
     )
   );
 }
@@ -102,18 +105,22 @@ function activeCountLine(count, unknown) {
   return base;
 }
 
-function totalCard(subs, money) {
+function totalCard(subs, ctx) {
   const active = subs.filter((sub) => sub.status === "active");
   const activeSum = fmt.sumKnown(active.map(monthlyEq));
   const withReview = subs.filter((sub) => groupId(sub.status) !== "ended");
   const reviewSum = fmt.sumKnown(withReview.map(monthlyEq));
+  const basis = activeSum.total;
+  const review = ctx.hideAmounts
+    ? el("p", { class: "muted small" }, "Including review: ", amount(ctx, reviewSum.total, basis))
+    : el("p", { class: "muted small" }, "Including review: " + ctx.money(reviewSum.total));
   return el(
     "div",
     { class: "card dx-card" },
     el("div", { class: "label" }, "Monthly equivalent (active)"),
-    el("div", { class: "stat-big num" }, money(activeSum.total)),
+    el("div", { class: "stat-big num" }, amount(ctx, activeSum.total, basis)),
     el("p", { class: "muted small" }, activeCountLine(active.length, activeSum.unknown)),
-    el("p", { class: "muted small" }, "Including review: " + money(reviewSum.total))
+    review
   );
 }
 
@@ -124,11 +131,11 @@ export function render(root, data, ctx) {
     root.replaceChildren(el("div", { class: "card dx-card empty" }, el("p", { class: "muted" }, "No subscriptions in finance.json.")));
     return;
   }
-  const money = ctx.money;
   const accounts = data && data.accounts;
+  const activeSum = fmt.sumKnown(subs.filter((sub) => sub.status === "active").map(monthlyEq));
   const groups = GROUPS.flatMap((group) => {
     const items = subs.filter((sub) => groupId(sub.status) === group.id);
-    return items.length ? [groupCard(group, items, accounts, money)] : [];
+    return items.length ? [groupCard(group, items, accounts, ctx, activeSum.total)] : [];
   });
-  root.replaceChildren(totalCard(subs, money), ...groups);
+  root.replaceChildren(totalCard(subs, ctx), ...groups);
 }

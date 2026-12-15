@@ -64,7 +64,7 @@
    "partial": false,
    "accounts": {
     "novobanco": {
-     "in": 89.0,
+     "in": 89,
      "out": 30.37,
      "net": 753.01
     },
@@ -201,7 +201,23 @@
    "currentAt": "2026-10-05",
    "note": "Example note"
   },
-  "monthlyTarget": 754.63
+  "monthlyTarget": 754.63,
+  "savingsRate": {
+   "pct": 8,
+   "targetPct": 12.6,
+   "pctOfTarget": 63.5,
+   "basis": "Example basis",
+   "targetBasis": "Example target basis",
+   "updatedAt": "2026-08-05T12:00:00+01:00"
+  },
+  "investingGoal": {
+   "name": "Example index fund",
+   "goal": 400,
+   "current": 0,
+   "pctReached": 0,
+   "note": "Example note",
+   "updatedAt": "2026-08-05T12:00:00+01:00"
+  }
  },
  "budget": {
   "basis": "Example basis",
@@ -243,6 +259,403 @@
     "label": "Example label",
     "amount": 302.76
    }
+  ],
+  "actual": [
+   {
+    "month": "2026-07",
+    "partial": false,
+    "buckets": {
+     "growth": 22,
+     "stability": 14,
+     "essentials": 49,
+     "rewards": 8
+    }
+   },
+   {
+    "month": "2026-08",
+    "partial": true,
+    "buckets": {
+     "growth": 10,
+     "stability": -12.5,
+     "essentials": 118.4,
+     "rewards": 6
+    }
+   }
   ]
+ },
+ "categories": [
+  {
+   "id": "groceries",
+   "name": "Example groceries",
+   "emoji": "🛒",
+   "bucket": "essentials",
+   "monthlyCap": 80,
+   "joyJar": false,
+   "matchers": [
+    "zz-secret-matcher"
+   ]
+  },
+  {
+   "id": "transit",
+   "name": "Example transit",
+   "emoji": "🚌",
+   "bucket": "essentials",
+   "monthlyCap": 40,
+   "joyJar": false,
+   "matchers": []
+  },
+  {
+   "id": "subscriptions",
+   "name": "Example subscriptions",
+   "emoji": "💻",
+   "bucket": "rewards",
+   "monthlyCap": 25,
+   "joyJar": false,
+   "matchers": [
+    "zz-secret-matcher-sub"
+   ]
+  },
+  {
+   "id": "clothes",
+   "name": "Example clothes",
+   "emoji": "👕",
+   "bucket": "rewards",
+   "monthlyCap": 30,
+   "joyJar": true,
+   "matchers": []
+  },
+  {
+   "id": "eating-out",
+   "name": "Example eating out",
+   "emoji": "🍽️",
+   "bucket": "rewards",
+   "monthlyCap": 20,
+   "joyJar": true,
+   "matchers": []
+  },
+  {
+   "id": "gifts",
+   "name": "Example gifts",
+   "emoji": "🎁",
+   "bucket": "rewards",
+   "monthlyCap": null,
+   "joyJar": true,
+   "matchers": []
+  }
+ ],
+ "rules": {
+  "buckets": {
+   "basis": "25-15-50-10 (Mark Tilbury)",
+   "growth": 25,
+   "stability": 15,
+   "essentials": 50,
+   "rewards": 10,
+   "meaning": {
+    "growth": "investing",
+    "stability": "emergency fund / savings",
+    "essentials": "needs",
+    "rewards": "joy jar and other wants"
+   }
+  },
+  "emergencyFundGoal": 3000,
+  "joyJarCap": 120,
+  "paydayTransfer": {
+   "amount": 150,
+   "dueWithinDays": 3,
+   "trigger": "salary credit"
+  },
+  "savingsRateTargetPct": 12.6,
+  "purchaseFilter": {
+   "name": "3-question purchase filter",
+   "questions": [
+    "Do I need it?",
+    "Can I wait 48 h?",
+    "Does it fit this month's bucket?"
+   ]
+  },
+  "week": "Monday-Sunday, Europe/Lisbon",
+  "weeklyBudget": 80
+ },
+ "alertRules": [
+  {
+   "id": "rule_weekly_spend_125",
+   "metric": "weekSpendPctOf4WeekAverage",
+   "threshold": 125,
+   "comparator": ">",
+   "level": "warn",
+   "categoryId": null,
+   "message": "This week's spending is {pct}% of the 4-week average."
+  },
+  {
+   "id": "rule_joy_jar_100",
+   "metric": "joyJarPctUsed",
+   "threshold": 100,
+   "comparator": ">",
+   "level": "over",
+   "categoryId": null,
+   "message": "The joy jar is at {pct}% of its monthly cap."
+  },
+  {
+   "id": "rule_payday_transfer_missing",
+   "metric": "paydayTransferSeenWithin3Days",
+   "threshold": 3,
+   "comparator": "not seen",
+   "level": "warn",
+   "categoryId": null,
+   "message": "No savings transfer seen within 3 days of the {month} salary."
+  }
+ ],
+ "alerts": [
+  {
+   "id": "alert_example_near",
+   "level": "warn",
+   "categoryId": "clothes",
+   "message": "Example clothes is near its cap.",
+   "createdAt": "2026-08-04T10:00:00+01:00"
+  },
+  {
+   "id": "alert_example_over",
+   "level": "over",
+   "categoryId": null,
+   "message": "Example joy jar is over for an older month.",
+   "createdAt": "2026-06-02T10:00:00+01:00"
+  }
+ ],
+ "weekly": [
+  {
+   "weekStart": "2026-07-27",
+   "weekEnd": "2026-08-02",
+   "total": 60,
+   "avg4w": 70,
+   "byCategory": {
+    "groceries": 30,
+    "transit": 10,
+    "eating-out": 20
+   },
+   "verdict": "Example week stayed near the usual pace.",
+   "partial": false,
+   "dataThrough": "2026-08-02",
+   "alerts": []
+  },
+  {
+   "weekStart": "2026-08-03",
+   "weekEnd": "2026-08-09",
+   "total": 90,
+   "avg4w": 70,
+   "byCategory": {
+    "groceries": 20,
+    "clothes": 70
+   },
+   "verdict": "Example sentence for a partial week.",
+   "partial": true,
+   "dataThrough": "2026-08-05",
+   "alerts": [
+    "rule_weekly_spend_125"
+   ]
+  }
+ ],
+ "joyJar": {
+  "cap": 120,
+  "month": "2026-07",
+  "spent": 48.5,
+  "pctUsed": 40.4,
+  "status": "under",
+  "history": [
+   {
+    "month": "2026-02",
+    "spent": 30,
+    "pctUsed": 25,
+    "status": "under"
+   },
+   {
+    "month": "2026-03",
+    "spent": 100,
+    "pctUsed": 83.3,
+    "status": "near"
+   },
+   {
+    "month": "2026-04",
+    "spent": 140,
+    "pctUsed": 116.7,
+    "status": "over"
+   },
+   {
+    "month": "2026-05",
+    "spent": 50,
+    "pctUsed": 41.7,
+    "status": "under"
+   },
+   {
+    "month": "2026-06",
+    "spent": 96,
+    "pctUsed": 80,
+    "status": "near",
+    "partial": false
+   },
+   {
+    "month": "2026-07",
+    "spent": 48.5,
+    "pctUsed": 40.4,
+    "status": "under",
+    "partial": false
+   }
+  ],
+  "updatedAt": "2026-08-05T12:00:00+01:00"
+ },
+ "paydayTransfer": {
+  "amount": 150,
+  "history": [
+   {
+    "month": "2026-06",
+    "transferred": true,
+    "date": "2026-06-28",
+    "amount": 150,
+    "salaryDate": "2026-06-26",
+    "note": ""
+   },
+   {
+    "month": "2026-07",
+    "transferred": true,
+    "date": "2026-07-28",
+    "amount": 150,
+    "salaryDate": "2026-07-27",
+    "note": "Example payday note"
+   },
+   {
+    "month": "2026-08",
+    "transferred": null,
+    "date": null,
+    "amount": null,
+    "salaryDate": "2026-08-04",
+    "note": "Example salary landed, transfer still open"
+   }
+  ],
+  "streak": 2,
+  "updatedAt": "2026-08-05T12:00:00+01:00"
+ },
+ "public": {
+  "dataThrough": "2026-08-05",
+  "updatedAt": "2026-08-05T12:00:00+01:00",
+  "freshness": {
+   "novobancoThrough": "2026-08-05",
+   "revolutThrough": "2026-08-04",
+   "latestMonthComplete": "2026-07",
+   "currentMonthPartial": true
+  },
+  "latestMonth": {
+   "month": "2026-07",
+   "partial": false,
+   "savingsRatePct": 11,
+   "savingsRateTargetPct": 12.6,
+   "buckets": {
+    "growth": 30,
+    "stability": 10,
+    "essentials": 40,
+    "rewards": 20
+   },
+   "bucketTargets": {
+    "growth": 25,
+    "stability": 15,
+    "essentials": 50,
+    "rewards": 10
+   },
+   "joyJar": {
+    "pctUsed": 55,
+    "status": "near"
+   },
+   "paydayTransfer": {
+    "status": "transferred"
+   },
+   "emergencyFundPctOfGoal": 42
+  },
+  "currentMonth": {
+   "month": "2026-08",
+   "partial": true,
+   "joyJar": {
+    "pctUsed": 12,
+    "status": "under"
+   },
+   "paydayTransfer": {
+    "status": "pending"
+   },
+   "emergencyFundPctOfGoal": 42
+  },
+  "months": [
+   {
+    "month": "2026-06",
+    "partial": false,
+    "savingsRatePct": 9,
+    "buckets": {
+     "growth": 25,
+     "stability": 15,
+     "essentials": 50,
+     "rewards": 10
+    },
+    "joyJarPctUsed": 80,
+    "joyJarStatus": "near",
+    "paydayTransferStatus": "transferred",
+    "emergencyFundPctOfGoal": 40
+   },
+   {
+    "month": "2026-07",
+    "partial": false,
+    "savingsRatePct": 11,
+    "buckets": {
+     "growth": 30,
+     "stability": 10,
+     "essentials": 40,
+     "rewards": 20
+    },
+    "joyJarPctUsed": 55,
+    "joyJarStatus": "near",
+    "paydayTransferStatus": "transferred",
+    "emergencyFundPctOfGoal": 42
+   },
+   {
+    "month": "2026-08",
+    "partial": true,
+    "savingsRatePct": null,
+    "buckets": {
+     "growth": 10,
+     "stability": 15,
+     "essentials": 50,
+     "rewards": 10
+    },
+    "joyJarPctUsed": 12,
+    "joyJarStatus": "under",
+    "paydayTransferStatus": "pending",
+    "emergencyFundPctOfGoal": 42
+   }
+  ],
+  "weekly": [
+   {
+    "weekStart": "2026-08-03",
+    "weekEnd": "2026-08-09",
+    "partial": true,
+    "dataThrough": "2026-08-05",
+    "spentPctOfWeeklyBudget": 64,
+    "vs4WeekAvgPct": 88,
+    "topCategories": [
+     {
+      "categoryId": "clothes",
+      "pctOfSpend": 40
+     }
+    ],
+    "alerts": [
+     "rule_weekly_spend_125"
+    ]
+   }
+  ],
+  "alerts": {
+   "count": 1,
+   "items": [
+    {
+     "id": "alert_public_info",
+     "level": "info",
+     "categoryId": null,
+     "message": "Example public alert only."
+    }
+   ]
+  }
  }
 }

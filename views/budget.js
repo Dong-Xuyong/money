@@ -1,6 +1,7 @@
 // Budget tab. Bucket amounts come from the file and are not recomputed from pct × income.
 import { el } from "../dom.js";
 import * as fmt from "../format.js";
+import { amount } from "../figures.js";
 
 function list(value) {
   return Array.isArray(value) ? value : [];
@@ -34,7 +35,7 @@ function isoDay(value) {
 }
 
 function basisCard(budget, ctx) {
-  const income = fmt.isNum(budget.monthlyIncomeRef) ? ctx.money(budget.monthlyIncomeRef) + "/mo" : fmt.DASH;
+  const income = !fmt.isNum(budget.monthlyIncomeRef) ? fmt.DASH : ctx.hideAmounts ? "Hidden" : ctx.money(budget.monthlyIncomeRef) + "/mo";
   const basis = typeof budget.basis === "string" && budget.basis !== "" ? budget.basis : null;
   return el(
     "div",
@@ -45,7 +46,7 @@ function basisCard(budget, ctx) {
   );
 }
 
-function bucketRow(bucket, ctx) {
+function bucketRow(bucket, ctx, income) {
   const record = asRecord(bucket);
   const name = displayName(record);
   const pct = record.pct;
@@ -75,7 +76,7 @@ function bucketRow(bucket, ctx) {
       "div",
       { class: "row-end" },
       el("span", { class: "num" }, fmt.pct(pct)),
-      el("span", { class: "muted small num" }, ctx.money(record.amount))
+      el("span", { class: "muted small num" }, ctx.hideAmounts ? amount(ctx, record.amount, income) : ctx.money(record.amount))
     )
   );
 }
@@ -92,11 +93,11 @@ function bucketsCard(buckets, ctx) {
       fmt.pct(pctSum.total) +
       unknownNote(pctSum.unknown) +
       " · " +
-      ctx.money(amtSum.total) +
+      (ctx.hideAmounts ? (amtSum.total == null ? fmt.DASH : "Hidden") : ctx.money(amtSum.total)) +
       unknownNote(amtSum.unknown);
     const offHundred = pctSum.unknown === 0 && fmt.isNum(pctSum.total) && Math.abs(pctSum.total - 100) > 1e-6;
     children.push(
-      el("ul", { class: "rows" }, buckets.map((bucket) => bucketRow(bucket, ctx))),
+      el("ul", { class: "rows" }, buckets.map((bucket) => bucketRow(bucket, ctx, amtSum.total))),
       el(
         "p",
         { class: "muted small num" },
@@ -143,11 +144,15 @@ function oneOffsCard(oneOffs, ctx) {
               el("div", { class: "row-title" }, displayLabel(item.label)),
               el("p", { class: "muted small" }, fmt.date(item.date))
             ),
-            el("div", { class: "row-end" }, el("span", { class: "num" }, ctx.money(item.amount)))
+            el("div", { class: "row-end" }, el("span", { class: "num" }, ctx.hideAmounts ? amount(ctx, item.amount, sum.total) : ctx.money(item.amount)))
           )
         )
       ),
-      el("p", { class: "muted small num" }, "Total " + ctx.money(sum.total) + unknownNote(sum.unknown))
+      el(
+        "p",
+        { class: "muted small num" },
+        "Total " + (ctx.hideAmounts ? (sum.total == null ? fmt.DASH : "Hidden") : ctx.money(sum.total)) + unknownNote(sum.unknown)
+      )
     );
   }
   return el("div", { class: "card dx-card" }, children);

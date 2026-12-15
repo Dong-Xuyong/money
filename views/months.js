@@ -1,4 +1,5 @@
 // Months tab. Selected month lives in ctx.state.month and survives re-renders.
+import { amount, amountText } from "../figures.js";
 
 function asObject(value) {
   return value && typeof value === "object" && !Array.isArray(value) ? value : {};
@@ -78,11 +79,11 @@ function summaryCard(el, fmt, ctx, data, month) {
     const id = account.id;
     if (id != null) seen.add(String(id));
     const name = typeof account.name === "string" && account.name ? account.name : id != null ? String(id) : "—";
-    accountRows.push(accountRow(el, ctx, fmt, name, id != null ? flows[id] : null));
+    accountRows.push(accountRow(el, ctx, fmt, name, id != null ? flows[id] : null, flowBasis(combined, fmt)));
   }
   for (const id of Object.keys(flows)) {
     if (seen.has(id)) continue;
-    accountRows.push(accountRow(el, ctx, fmt, id, flows[id]));
+    accountRows.push(accountRow(el, ctx, fmt, id, flows[id], flowBasis(combined, fmt)));
   }
 
   const noteTexts = Array.isArray(month.notes) ? month.notes.filter((note) => typeof note === "string" && note !== "") : [];
@@ -100,9 +101,9 @@ function summaryCard(el, fmt, ctx, data, month) {
     el(
       "div",
       { class: "stats" },
-      stat(el, "In", ctx.money(combined.in)),
-      stat(el, "Out", ctx.money(combined.out)),
-      stat(el, "Net", ctx.signedMoney(combined.net), "tone-" + fmt.tone(combined.net))
+      stat(el, "In", amount(ctx, combined.in, flowBasis(combined, fmt))),
+      stat(el, "Out", amount(ctx, combined.out, flowBasis(combined, fmt))),
+      stat(el, "Net", amount(ctx, combined.net, flowBasis(combined, fmt), { signed: true }), "tone-" + fmt.tone(combined.net))
     ),
     el(
       "table",
@@ -112,7 +113,7 @@ function summaryCard(el, fmt, ctx, data, month) {
         {},
         el("tr", {}, el("th", {}, "Account"), el("th", {}, "In"), el("th", {}, "Out"), el("th", {}, "Net"))
       ),
-      el("tbody", {}, accountRows, el("tr", { class: "is-total" }, el("td", {}, "Combined"), ...flowCells(el, ctx, fmt, combined)))
+      el("tbody", {}, accountRows, el("tr", { class: "is-total" }, el("td", {}, "Combined"), ...flowCells(el, ctx, fmt, combined, flowBasis(combined, fmt))))
     ),
     notes
   );
@@ -127,16 +128,26 @@ function stat(el, label, value, tone) {
   );
 }
 
-function accountRow(el, ctx, fmt, name, flow) {
-  return el("tr", {}, el("td", {}, name), ...flowCells(el, ctx, fmt, flow));
+function flowBasis(combined, fmt) {
+  let max = null;
+  const src = combined && typeof combined === "object" ? combined : {};
+  for (const key of ["in", "out"]) {
+    const value = src[key];
+    if (fmt.isNum(value) && (max === null || Math.abs(value) > max)) max = Math.abs(value);
+  }
+  return max;
 }
 
-function flowCells(el, ctx, fmt, flow) {
+function accountRow(el, ctx, fmt, name, flow, basis) {
+  return el("tr", {}, el("td", {}, name), ...flowCells(el, ctx, fmt, flow, basis));
+}
+
+function flowCells(el, ctx, fmt, flow, basis) {
   const src = flow && typeof flow === "object" ? flow : {};
   return [
-    el("td", {}, ctx.money(src.in)),
-    el("td", {}, ctx.money(src.out)),
-    el("td", { class: "tone-" + fmt.tone(src.net) }, ctx.signedMoney(src.net)),
+    el("td", {}, amount(ctx, src.in, basis)),
+    el("td", {}, amount(ctx, src.out, basis)),
+    el("td", { class: "tone-" + fmt.tone(src.net) }, amount(ctx, src.net, basis, { signed: true })),
   ];
 }
 
@@ -144,7 +155,7 @@ function chartCard(el, fmt, ctx, months, selected, select) {
   const max = flowMax(months, fmt.isNum);
   const columns = months.map((month) => {
     const combined = asObject(month.combined);
-    const text = fmt.monthLabel(month.month) + ": in " + ctx.money(combined.in) + ", out " + ctx.money(combined.out);
+    const text = fmt.monthLabel(month.month) + ": in " + amountText(ctx, combined.in, max) + ", out " + amountText(ctx, combined.out, max);
     return el(
       "button",
       {

@@ -2,6 +2,7 @@ import * as fmt from "./format.js";
 import { el } from "./dom.js";
 
 const TOKEN_KEY = "dong-gh-sync";
+const HIDE_KEY = "money-hide-amounts";
 const REPO = "Dong-Xuyong/progress-sync";
 // GhSync.load(appId) reads `${appId}.json` from REPO; the root file wins, the nested one is the fallback.
 const DATA_PATHS = ["finance", "progress-sync/finance"];
@@ -9,6 +10,10 @@ const FIXTURES = { 1: "fixtures/finance.sample.json", nulls: "fixtures/finance.n
 const REFRESH_MS = 60_000;
 
 const VIEWS = [
+  { id: "overview", label: "💰 Overview", load: () => import("./views/overview.js") },
+  { id: "weekly", label: "📊 Weekly", load: () => import("./views/weekly.js") },
+  { id: "check", label: "🛒 Check", load: () => import("./views/check.js") },
+  { id: "categories", label: "🗂️ Categories", load: () => import("./views/categories.js") },
   { id: "months", label: "Months", load: () => import("./views/months.js") },
   { id: "subs", label: "Subs", load: () => import("./views/subs.js") },
   { id: "savings", label: "Savings", load: () => import("./views/savings.js") },
@@ -50,6 +55,23 @@ function saveToken(token) {
 
 function clearToken() {
   localStorage.removeItem(TOKEN_KEY);
+}
+
+function hideAmounts() {
+  try {
+    return localStorage.getItem(HIDE_KEY) === "1";
+  } catch (_) {
+    return false;
+  }
+}
+
+function setHideAmounts(on) {
+  try {
+    if (on) localStorage.setItem(HIDE_KEY, "1");
+    else localStorage.removeItem(HIDE_KEY);
+  } catch (_) {
+    /* private mode */
+  }
 }
 
 function validate(data) {
@@ -115,7 +137,14 @@ function renderChrome() {
   $("connect-cancel").hidden = !connected;
   $("demo-banner").hidden = !DEMO;
   $("tabs").hidden = !connected;
+  $("stage-bar").hidden = !connected;
   $("views").hidden = !connected || !!state.settingsOpen;
+  const hidden = hideAmounts();
+  document.body.classList.toggle("hide-amounts", hidden);
+  const hideBtn = $("hide-amounts-btn");
+  hideBtn.setAttribute("aria-pressed", hidden ? "true" : "false");
+  hideBtn.textContent = hidden ? "Show amounts" : "Hide amounts";
+  syncFullscreenButton();
   $("main").setAttribute("aria-busy", state.loading ? "true" : "false");
 
   const label = $("sync-label");
@@ -163,6 +192,7 @@ function viewContext(id) {
     money: (v, opts) => fmt.money(v, { currency, ...opts }),
     signedMoney: (v, opts) => fmt.signedMoney(v, { currency, ...opts }),
     demo: DEMO,
+    hideAmounts: hideAmounts(),
     state: state.viewState[id],
     rerender: () => renderView(),
   };
@@ -212,6 +242,13 @@ function bind() {
 
   window.addEventListener("hashchange", () => renderView());
   $("refresh-btn").addEventListener("click", () => refresh());
+  $("hide-amounts-btn").addEventListener("click", () => {
+    setHideAmounts(!hideAmounts());
+    renderChrome();
+    renderView();
+  });
+  $("fullscreen-btn").addEventListener("click", () => toggleFullscreen());
+  document.addEventListener("fullscreenchange", () => syncFullscreenButton());
   $("settings-btn").addEventListener("click", () => openSettings(!state.settingsOpen));
   $("connect-cancel").addEventListener("click", () => openSettings(false));
   $("error-retry").addEventListener("click", () => refresh());
@@ -241,6 +278,44 @@ function bind() {
   setInterval(() => {
     if (!DEMO && document.visibilityState === "visible") refresh();
   }, REFRESH_MS);
+}
+
+function fullscreenOn() {
+  return document.fullscreenElement != null || document.documentElement.classList.contains("money-fullscreen");
+}
+
+function syncFullscreenButton() {
+  const button = $("fullscreen-btn");
+  if (!button) return;
+  const on = fullscreenOn();
+  button.setAttribute("aria-pressed", on ? "true" : "false");
+  button.textContent = on ? "Exit full screen" : "Full screen";
+}
+
+async function toggleFullscreen() {
+  const shell = $("app");
+  if (fullscreenOn()) {
+    document.documentElement.classList.remove("money-fullscreen");
+    if (document.fullscreenElement && document.exitFullscreen) {
+      try {
+        await document.exitFullscreen();
+      } catch (_) {
+        /* already left */
+      }
+    }
+  } else {
+    let usedApi = false;
+    if (shell.requestFullscreen) {
+      try {
+        await shell.requestFullscreen();
+        usedApi = true;
+      } catch (_) {
+        usedApi = false;
+      }
+    }
+    if (!usedApi) document.documentElement.classList.add("money-fullscreen");
+  }
+  syncFullscreenButton();
 }
 
 bind();
