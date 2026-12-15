@@ -73,6 +73,31 @@ code {
 
 .dx-header .dx-title {
   flex: none;
+  min-width: max-content;
+  overflow: visible;
+  text-overflow: clip;
+}
+
+/* Title is the hub link. Shell kit may not style .dx-title-link yet. */
+.dx-header .dx-title-link {
+  display: inline-flex;
+  align-items: center;
+  box-sizing: border-box;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 2px;
+  color: inherit;
+  text-decoration: none;
+  border-radius: 8px;
+}
+
+.dx-header .dx-title-link:hover {
+  opacity: 0.8;
+}
+
+.dx-header .dx-title-link:focus-visible {
+  outline: 2px solid var(--dx-accent);
+  outline-offset: 2px;
 }
 
 .topbar-sync {
