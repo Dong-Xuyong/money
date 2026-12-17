@@ -958,6 +958,42 @@ html.money-fullscreen .stage-bar {
   background: var(--dx-bg);
 }
 
+.advice-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.advice-line {
+  margin: 0;
+  min-width: 0;
+  padding: 0.8rem 0.9rem;
+  border-radius: var(--dx-radius-sm);
+  background: var(--dx-primary-soft);
+}
+
+.advice-line .section-label {
+  margin-bottom: 0.25rem;
+}
+
+.advice-line p {
+  margin: 0;
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.advice-went { box-shadow: inset 3px 0 0 var(--dx-muted); }
+.advice-change { box-shadow: inset 3px 0 0 var(--dx-accent); }
+.advice-win { box-shadow: inset 3px 0 0 hsl(var(--pos)); }
+
+.advice-meta {
+  margin-top: 0.85rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .money-card { animation: none; }
 }

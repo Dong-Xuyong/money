@@ -15,7 +15,7 @@ Layout:
 - `index.html`, `app.js`: shell (title link home, tabs, Hide amounts, full screen, connect screen, routing). Default tab is `#overview`.
 - `format.js`: null-safe formatters (null always renders as `—`), and `dom.js`: safe element builder
 - `practice.js`: readers for the finance.json sections. Missing sections stay empty.
-- `views/*.js`: one file per tab (`overview`, `weekly`, `check`, `categories`, `months`, `subs`, `savings`, `budget`), each exporting `render(root, data, ctx)`
+- `views/*.js`: one file per tab (`overview`, `advice`, `weekly`, `check`, `categories`, `months`, `subs`, `savings`, `budget`), each exporting `render(root, data, ctx)`. Advice reads `monthlyReviews[]`.
 - `dong-ui/`: vendored shared theme and `gh-sync.js`
 
 Hide amounts (localStorage `money-hide-amounts`, off by default) draws a section from the top-level `public` object when that object covers it, and hides euro amounts everywhere else. The purchase waiting list (localStorage `money-waiting-list`) stores a label and a ready date on this device only.
