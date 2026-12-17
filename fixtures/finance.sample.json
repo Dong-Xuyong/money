@@ -135,6 +135,46 @@
    ]
   }
  ],
+ "monthlyReviews": [
+  {
+   "month": "2026-07",
+   "updatedAt": "2026-08-02T11:20:00+01:00",
+   "whereMoneyWent": "July went mostly to groceries, transit, and one clothes shop.",
+   "oneChange": "Move the payday transfer to the morning the salary lands.",
+   "oneWin": "The joy jar stayed under its cap.",
+   "savingsRate": 11,
+   "totalSpent": 203.41,
+   "verdict": "A quieter month than June.",
+   "notes": [
+    "Example note: the spent figure matches the July card."
+   ]
+  },
+  {
+   "month": "2026-06",
+   "updatedAt": "2026-07-03T18:40:00+01:00",
+   "whereItWent": "June went to subscriptions and a larger grocery run.",
+   "nextChange": "Name a cap for subscriptions before they renew together.",
+   "highlight": "Savings rate held near the target.",
+   "savingsRate": 9,
+   "totalSpent": 27.77,
+   "verdict": "Steady, with subscriptions doing most of the work.",
+   "notes": [
+    "Example note only."
+   ]
+  },
+  {
+   "month": "2026-08",
+   "updatedAt": "2026-08-06T09:15:00+01:00",
+   "partial": true,
+   "whereMoneyWent": "August so far went to groceries and a larger clothes shop.",
+   "oneChange": "Pause clothes until the joy jar has room again.",
+   "oneWin": "The salary landed, and the transfer is the next step.",
+   "savingsRate": null,
+   "totalSpent": 90,
+   "verdict": "Partial month, still early.",
+   "notes": []
+  }
+ ],
  "subscriptions": [
   {
    "id": "sub_example_a",

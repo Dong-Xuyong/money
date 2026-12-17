@@ -11,6 +11,7 @@ const REFRESH_MS = 60_000;
 
 const VIEWS = [
   { id: "overview", label: "💰 Overview", load: () => import("./views/overview.js") },
+  { id: "advice", label: "Advice", load: () => import("./views/advice.js") },
   { id: "weekly", label: "📊 Weekly", load: () => import("./views/weekly.js") },
   { id: "check", label: "🛒 Check", load: () => import("./views/check.js") },
   { id: "categories", label: "🗂️ Categories", load: () => import("./views/categories.js") },
