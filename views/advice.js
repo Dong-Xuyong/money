@@ -1,12 +1,16 @@
 // Monthly Advice. Reads finance.json monthlyReviews[] (newest first).
 //
-// Canonical lines, then fallbacks. The first non-empty string wins:
+// Canonical lines, then fallbacks. The first non-empty string wins.
+// Each key is read on the review, then on review.lines, before the next key:
 //   where the money went: whereMoneyWent, whereItWent, spending, summary
 //   one change:           oneChange, change, nextChange, action
 //   one win:              oneWin, win, highlight
-// A numeric `spending` (or the other "went" keys) is shown as money only when
-// no sentence is present. Null stays unknown. Optional metadata, when the key
-// is present: month, updatedAt, savingsRate, totalSpent, verdict, notes, partial.
+// If that line is still missing and summaryLines is a non-empty array, a
+// string at summaryLines[0], [1], or [2] fills went, change, or win.
+// A numeric `spending` (or the other "went" keys), on the review or on lines,
+// is shown as money only when no sentence is present. Null stays unknown.
+// Optional metadata, when the key is present: month, updatedAt, savingsRate,
+// totalSpent, verdict, notes, partial.
 import { el } from "../dom.js";
 import * as fmt from "../format.js";
 import { eyebrow } from "./ui.js";
@@ -71,6 +75,7 @@ function reviewCard(review, ctx) {
   const stats = metaStats(review, ctx);
   const verdict = sentence(review.verdict);
   const notes = noteItems(review.notes);
+  const advice = extractAdviceLines(review);
   return el(
     "article",
     { class: "card dx-card money-card" },
@@ -85,9 +90,9 @@ function reviewCard(review, ctx) {
     el(
       "div",
       { class: "advice-lines" },
-      line("advice-went", "Where the money went", wentText(review, ctx)),
-      line("advice-change", "One change", prose(review, CHANGE_KEYS) || fmt.DASH),
-      line("advice-win", "One win", prose(review, WIN_KEYS) || fmt.DASH)
+      line("advice-went", "Where the money went", advice.went || wentAmount(review, ctx)),
+      line("advice-change", "One change", advice.change || fmt.DASH),
+      line("advice-win", "One win", advice.win || fmt.DASH)
     ),
     stats.length ? el("div", { class: "stats advice-meta" }, stats) : null,
     verdict ? el("h3", { class: "section-label" }, "Verdict") : null,
@@ -195,21 +200,46 @@ function updatedLine(review) {
   return day === fmt.DASH ? "" : day;
 }
 
-function wentText(review, ctx) {
-  const text = prose(review, WENT_KEYS);
-  if (text) return text;
-  for (const key of WENT_KEYS) {
-    if (fmt.isNum(review[key])) return ctx.hideAmounts ? "Hidden" : ctx.money(review[key]);
-  }
-  return fmt.DASH;
+// Sentences for the three advice lines. Empty string means still missing.
+// Key order is the priority: for each key, the review itself wins over lines.
+function extractAdviceLines(review) {
+  return {
+    went: adviceLine(review, WENT_KEYS, 0),
+    change: adviceLine(review, CHANGE_KEYS, 1),
+    win: adviceLine(review, WIN_KEYS, 2),
+  };
 }
 
-function prose(review, keys) {
+function adviceLine(review, keys, index) {
+  const nested = linesObject(review);
   for (const key of keys) {
-    const text = sentence(review[key]);
-    if (text) return text;
+    const top = sentence(review[key]);
+    if (top) return top;
+    const inner = nested ? sentence(nested[key]) : "";
+    if (inner) return inner;
   }
-  return "";
+  return summaryLine(review, index);
+}
+
+function linesObject(review) {
+  const lines = review.lines;
+  if (!lines || typeof lines !== "object" || Array.isArray(lines)) return null;
+  return lines;
+}
+
+function summaryLine(review, index) {
+  const list = review.summaryLines;
+  if (!Array.isArray(list) || list.length === 0) return "";
+  return sentence(list[index]);
+}
+
+function wentAmount(review, ctx) {
+  const nested = linesObject(review);
+  for (const key of WENT_KEYS) {
+    if (fmt.isNum(review[key])) return ctx.hideAmounts ? "Hidden" : ctx.money(review[key]);
+    if (nested && fmt.isNum(nested[key])) return ctx.hideAmounts ? "Hidden" : ctx.money(nested[key]);
+  }
+  return fmt.DASH;
 }
 
 function sentence(value) {
