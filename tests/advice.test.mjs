@@ -165,6 +165,147 @@ test("canonical fields win over fallbacks, and a numeric spend is money only whe
   assert.match(zero.root.textContent, /€0\.00/);
 });
 
+test("nested review.lines supply Bellemere's three advice lines", () => {
+  const data = {
+    monthlyReviews: [
+      {
+        month: "2026-10",
+        lines: {
+          whereMoneyWent: "October went to the canonical nested field.",
+          oneChange: "October change.",
+          oneWin: "October win.",
+        },
+      },
+      {
+        month: "2026-11",
+        whereMoneyWent: "  ",
+        oneChange: null,
+        oneWin: "",
+        lines: {
+          whereItWent: "November went to rent and groceries.",
+          oneChange: "Move the transfer to payday morning.",
+          oneWin: "The jar stayed under its cap.",
+        },
+        summaryLines: ["Summary should not replace the nested lines.", "Summary change.", "Summary win."],
+      },
+    ],
+  };
+  const snapshot = JSON.stringify(data);
+  const { root } = mount(data);
+  assert.equal(JSON.stringify(data), snapshot);
+  assert.deepEqual(chips(root), ["Nov 2026", "Oct 2026"]);
+  const text = root.textContent;
+  assert.match(text, /November went to rent and groceries\./);
+  assert.match(text, /Move the transfer to payday morning\./);
+  assert.match(text, /The jar stayed under its cap\./);
+  assert.equal(text.includes("Summary should not replace"), false);
+  assert.equal(text.includes("Summary change"), false);
+  clickText(root, "Oct 2026");
+  assert.match(root.textContent, /October went to the canonical nested field\./);
+  assert.match(root.textContent, /October change\./);
+  assert.match(root.textContent, /October win\./);
+  assert.equal(root.textContent.includes("November went"), false);
+});
+
+test("summaryLines fills advice lines that are still missing", () => {
+  const onlySummary = mount({
+    monthlyReviews: [
+      {
+        month: "2026-11",
+        summaryLines: ["November summary went to food.", "One change from the summary.", "One win from the summary."],
+      },
+    ],
+  });
+  assert.match(onlySummary.root.textContent, /November summary went to food\./);
+  assert.match(onlySummary.root.textContent, /One change from the summary\./);
+  assert.match(onlySummary.root.textContent, /One win from the summary\./);
+  assert.equal(onlySummary.root.textContent.includes("€"), false);
+
+  const partial = mount({
+    monthlyReviews: [
+      {
+        month: "2026-11",
+        lines: { whereItWent: "Nested went stays.", oneWin: "Nested win stays." },
+        summaryLines: ["Should not replace went.", "Change from the summary.", "Should not replace win."],
+      },
+    ],
+  });
+  assert.match(partial.root.textContent, /Nested went stays\./);
+  assert.match(partial.root.textContent, /Change from the summary\./);
+  assert.match(partial.root.textContent, /Nested win stays\./);
+  assert.equal(partial.root.textContent.includes("Should not replace"), false);
+
+  const spent = mount({
+    monthlyReviews: [
+      {
+        month: "2026-11",
+        spending: 42.5,
+        summaryLines: [null, "Change beside a number.", "Win beside a number."],
+      },
+    ],
+  });
+  assert.match(spent.root.textContent, /€42\.50/);
+  assert.match(spent.root.textContent, /Change beside a number\./);
+  assert.match(spent.root.textContent, /Win beside a number\./);
+
+  const sentenceBeatsNumber = mount({
+    monthlyReviews: [
+      {
+        month: "2026-11",
+        spending: 42.5,
+        summaryLines: ["Sentence beats the number.", "Change.", "Win."],
+      },
+    ],
+  });
+  assert.match(sentenceBeatsNumber.root.textContent, /Sentence beats the number\./);
+  assert.equal(sentenceBeatsNumber.root.textContent.includes("€42.50"), false);
+
+  for (const summaryLines of [null, [], "nope", {}, ["  ", null, 3]]) {
+    const { root } = mount({ monthlyReviews: [{ month: "2026-05", summaryLines, lines: [] }] });
+    assert.equal(root.querySelector(".empty"), null);
+    assert.match(root.textContent, /Where the money went/);
+    assert.equal(root.textContent.includes("€"), false);
+    assert.equal((root.textContent.match(/—/g) || []).length >= 3, true);
+  }
+
+  const one = mount({ monthlyReviews: [{ month: "2026-05", summaryLines: ["  only the went line  "] }] });
+  assert.match(one.root.textContent, /only the went line/);
+  assert.equal(one.root.textContent.includes("only the went line  "), false);
+});
+
+test("top-level advice keys still win over nested lines and summaryLines", () => {
+  const { root } = mount({
+    monthlyReviews: [
+      {
+        month: "2026-11",
+        whereMoneyWent: "Canonical went.",
+        whereItWent: "Top-level where it went should not win.",
+        oneChange: "Canonical change.",
+        change: "Top-level change fallback.",
+        oneWin: "Canonical win.",
+        win: "Top-level win fallback.",
+        lines: {
+          whereMoneyWent: "Nested went.",
+          whereItWent: "Nested where it went.",
+          oneChange: "Nested change.",
+          oneWin: "Nested win.",
+        },
+        summaryLines: ["Summary went.", "Summary change.", "Summary win."],
+      },
+    ],
+  });
+  const text = root.textContent;
+  assert.match(text, /Canonical went\./);
+  assert.match(text, /Canonical change\./);
+  assert.match(text, /Canonical win\./);
+  assert.equal(text.includes("Nested went"), false);
+  assert.equal(text.includes("Nested where it went"), false);
+  assert.equal(text.includes("Nested change"), false);
+  assert.equal(text.includes("Top-level where it went should not win"), false);
+  assert.equal(text.includes("Summary went"), false);
+  assert.equal(text.includes("Summary change"), false);
+});
+
 test("null fields render as unknown and never as a fabricated zero", () => {
   const { root } = mount({
     monthlyReviews: [
