@@ -37,7 +37,7 @@ function hero(data) {
   const through = dataThrough(data);
   return el(
     "div",
-    { class: "card dx-card money-card" },
+    { class: "card ui-card money-card" },
     eyebrow("💰 Overview"),
     el("h2", { class: "card-title money-display" }, "This month at a glance"),
     through ? el("p", { class: "data-through" }, "Data through " + fmt.date(through)) : null
@@ -59,7 +59,7 @@ function splitCard(data, rules, hide) {
   const month = source.month ? fmt.monthLabel(source.month) : "";
   return el(
     "div",
-    { class: "card dx-card money-card" },
+    { class: "card ui-card money-card" },
     el(
       "div",
       { class: "card-head" },
@@ -98,7 +98,7 @@ function emergencyCard(data, rules, ctx, hide) {
   const showEuros = !hide && !view.fromPublic;
   return el(
     "div",
-    { class: "card dx-card money-card" },
+    { class: "card ui-card money-card" },
     el("h2", { class: "card-title" }, "🛟 Emergency fund"),
     milestones(pct),
     el(
@@ -140,7 +140,7 @@ function joyCard(data, ctx, hide) {
   const capLine = !hide && !view.fromPublic ? capSpent(view, ctx) : null;
   return el(
     "div",
-    { class: "card dx-card money-card" },
+    { class: "card ui-card money-card" },
     el(
       "div",
       { class: "card-head" },
@@ -192,7 +192,7 @@ function paydayCard(data, rules, ctx, hide) {
   const rule = (amount == null ? "Within " : ctx.money(amount) + " within ") + rules.paydayWithinDays + " days of " + rules.paydayTrigger;
   return el(
     "div",
-    { class: "card dx-card money-card" },
+    { class: "card ui-card money-card" },
     el(
       "div",
       { class: "card-head" },
@@ -230,7 +230,7 @@ function rateCard(data, rules, hide) {
   const width = view.pct == null || !fmt.isNum(view.target) || view.target <= 0 ? 0 : Math.max(0, Math.min(100, (view.pct / view.target) * 100));
   return el(
     "div",
-    { class: "card dx-card money-card" },
+    { class: "card ui-card money-card" },
     el("div", { class: "label" }, "Savings rate"),
     el("div", { class: "stat-value num" }, pct + " of " + target + " target"),
     el(

@@ -32,13 +32,13 @@ export function render(root, data, ctx) {
     const pressed = week === selected;
     const button = el(
       "button",
-      { type: "button", class: "chip", "aria-pressed": pressed ? "true" : "false", onclick: () => select(week.weekStart) },
+      { type: "button", class: "chip ui-chip", "aria-pressed": pressed ? "true" : "false", onclick: () => select(week.weekStart) },
       fmt.date(week.weekStart)
     );
     if (pressed) chip = button;
     return button;
   });
-  root.replaceChildren(el("div", { class: "card dx-card" }, el("div", { class: "chips" }, chips)), weekCard(data, selected, ctx));
+  root.replaceChildren(el("div", { class: "card ui-card" }, el("div", { class: "chips" }, chips)), weekCard(data, selected, ctx));
   if (chip) chip.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
@@ -58,7 +58,7 @@ function weekCard(data, week, ctx) {
     .filter(Boolean);
   return el(
     "div",
-    { class: "card dx-card money-card" },
+    { class: "card ui-card money-card" },
     eyebrow("📊 This week"),
     el(
       "div",

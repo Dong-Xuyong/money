@@ -1,6 +1,8 @@
+// Recurring costs: Subscriptions (Active / Review / Ended) + fixed recurring bills.
 import { el } from "../dom.js";
 import * as fmt from "../format.js";
 import { amount } from "../figures.js";
+import { eyebrow } from "./ui.js";
 
 const GROUPS = [
   { id: "active", title: "Active" },
@@ -16,6 +18,10 @@ function listOf(value) {
 
 function subscriptionsOf(data) {
   return listOf(data && data.subscriptions).filter((sub) => sub && typeof sub === "object");
+}
+
+function recurringOf(data) {
+  return listOf(data && data.recurring).filter((item) => item && typeof item === "object");
 }
 
 function groupId(status) {
@@ -84,12 +90,12 @@ function groupCard(group, items, accounts, ctx, basis) {
   const sorted = items.slice().sort(byMonthlyThenName);
   return el(
     "div",
-    { class: "card dx-card" },
+    { class: "card ui-card money-card" },
     el(
       "div",
       { class: "card-head" },
       el("h2", { class: "card-title" }, group.title),
-      el("span", { class: "muted small" }, String(sorted.length))
+      el("span", { class: "badge badge-" + group.id }, String(sorted.length))
     ),
     el(
       "ul",
@@ -108,27 +114,92 @@ function activeCountLine(count, unknown) {
 function totalCard(subs, ctx) {
   const active = subs.filter((sub) => sub.status === "active");
   const activeSum = fmt.sumKnown(active.map(monthlyEq));
+  const reviewOnly = subs.filter((sub) => groupId(sub.status) === "review");
+  const reviewOnlySum = fmt.sumKnown(reviewOnly.map(monthlyEq));
   const withReview = subs.filter((sub) => groupId(sub.status) !== "ended");
   const reviewSum = fmt.sumKnown(withReview.map(monthlyEq));
   const basis = activeSum.total;
-  const review = ctx.hideAmounts
+
+  const reviewLine = ctx.hideAmounts
     ? el("p", { class: "muted small" }, "Including review: ", amount(ctx, reviewSum.total, basis))
-    : el("p", { class: "muted small" }, "Including review: " + ctx.money(reviewSum.total));
+    : el("p", { class: "muted small num" }, "Including review: " + ctx.money(reviewSum.total) + "/mo");
+
+  const annualLine =
+    !ctx.hideAmounts && fmt.isNum(activeSum.total)
+      ? el("span", { class: "muted small num" }, "≈ " + ctx.money(activeSum.total * 12, { cents: false }) + "/yr")
+      : null;
+
+  const savingsCallout =
+    !ctx.hideAmounts && fmt.isNum(reviewOnlySum.total) && reviewOnlySum.total > 0
+      ? el(
+          "p",
+          { class: "outlier-callout num" },
+          el("strong", {}, "Review opportunity: "),
+          "Cutting " +
+            reviewOnly.length +
+            (reviewOnly.length === 1 ? " review item" : " review items") +
+            " saves " +
+            ctx.money(reviewOnlySum.total) +
+            "/mo (" +
+            ctx.money(reviewOnlySum.total * 12, { cents: false }) +
+            "/yr)."
+        )
+      : null;
+
   return el(
     "div",
-    { class: "card dx-card" },
+    { class: "card ui-card money-card" },
+    eyebrow("Recurring commitment"),
     el("div", { class: "label" }, "Monthly equivalent (active)"),
-    el("div", { class: "stat-big num" }, amount(ctx, activeSum.total, basis)),
+    el("div", { class: "stat-hero-row" }, el("div", { class: "stat-big num" }, amount(ctx, activeSum.total, basis)), annualLine),
     el("p", { class: "muted small" }, activeCountLine(active.length, activeSum.unknown)),
-    review
+    reviewLine,
+    savingsCallout
+  );
+}
+
+function recurringBillsCard(items, accounts, ctx) {
+  const sorted = items.slice().sort(byMonthlyThenName);
+  const sum = fmt.sumKnown(sorted.map(monthlyEq));
+  const basis = sum.total;
+  return el(
+    "div",
+    { class: "card ui-card money-card" },
+    el(
+      "div",
+      { class: "card-head" },
+      el("h2", { class: "card-title" }, "Fixed recurring bills"),
+      el("span", { class: "muted small num" }, ctx.hideAmounts ? amount(ctx, sum.total, basis) : ctx.money(sum.total) + "/mo")
+    ),
+    el(
+      "ul",
+      { class: "rows" },
+      sorted.map((item) => {
+        const note = typeof item.note === "string" && item.note !== "" ? item.note : null;
+        return el(
+          "li",
+          { class: "row" },
+          el(
+            "div",
+            { class: "row-main" },
+            el("div", { class: "row-title" }, textOrDash(item.name)),
+            el("div", { class: "muted small" }, accountLabel(accounts, item.account) + " · " + textOrDash(item.cadence)),
+            el("div", { class: "muted small" }, "Last " + fmt.date(item.lastCharged)),
+            note ? el("div", { class: "muted small" }, note) : null
+          ),
+          el("div", { class: "row-end" }, el("span", { class: "num" }, amount(ctx, item.amount, basis)), monthlyHint(item, ctx, basis))
+        );
+      })
+    )
   );
 }
 
 /** @param {HTMLElement} root @param {object} data @param {object} ctx */
 export function render(root, data, ctx) {
   const subs = subscriptionsOf(data);
-  if (subs.length === 0) {
-    root.replaceChildren(el("div", { class: "card dx-card empty" }, el("p", { class: "muted" }, "No subscriptions in finance.json.")));
+  const recurring = recurringOf(data);
+  if (subs.length === 0 && recurring.length === 0) {
+    root.replaceChildren(el("div", { class: "card ui-card empty" }, el("p", { class: "muted" }, "No subscriptions in finance.json.")));
     return;
   }
   const accounts = data && data.accounts;
@@ -137,5 +208,14 @@ export function render(root, data, ctx) {
     const items = subs.filter((sub) => groupId(sub.status) === group.id);
     return items.length ? [groupCard(group, items, accounts, ctx, activeSum.total)] : [];
   });
-  root.replaceChildren(totalCard(subs, ctx), ...groups);
+  const cards = [];
+  if (subs.length > 0) {
+    cards.push(totalCard(subs, ctx), ...groups);
+  } else {
+    cards.push(el("div", { class: "card ui-card empty" }, el("p", { class: "muted" }, "No subscriptions in finance.json.")));
+  }
+  if (recurring.length > 0) {
+    cards.push(recurringBillsCard(recurring, accounts, ctx));
+  }
+  root.replaceChildren(...cards);
 }

@@ -6,53 +6,62 @@
   <meta name="theme-color" content="#141414" />
   <meta name="color-scheme" content="light dark" />
   <meta name="robots" content="noindex" />
-  <meta name="description" content="Money is a read-only view of the 25-15-50-10 split, emergency fund, joy jar, and payday transfer." />
+  <meta name="description" content="Money is Dong's read-only Monthly Financial Briefing: where the money went, one win, one change for next month, trends, recurring costs, and savings goals." />
   <title>Money</title>
-  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%2316a34a'/%3E%3Cpath d='M20.5 11.2a6 6 0 1 0 0 9.6M9 14.5h8M9 17.5h8' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%232563eb'/%3E%3Cpath d='M20.5 11.2a6 6 0 1 0 0 9.6M9 14.5h8M9 17.5h8' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E" />
   <script src="dong-ui/theme.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Encode+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="dong-ui/theme.css" />
-  <link rel="stylesheet" href="/ui/shell.css?v=1" />
   <link rel="stylesheet" href="styles.css" />
 </head>
-<body class="dx">
+<body>
   <a class="app-skip" href="#main">Skip to content</a>
   <div class="app-shell" id="app">
-    <header class="dx-header">
-      <div class="dx-heading">
-        <h1 class="dx-title"><a class="dx-title-link" href="https://dong-xuyong.github.io/" aria-label="Back to apps hub">Money</a></h1>
-        <p id="sync-label" class="topbar-sync topbar-sync-busy" role="status">
-          <span class="topbar-dot" aria-hidden="true"></span>
-          <span id="sync-text">Loading…</span>
-        </p>
-      </div>
-      <div class="dx-actions">
-        <button type="button" id="refresh-btn" class="btn-icon" aria-label="Refresh" title="Refresh">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
-        </button>
-        <button type="button" id="settings-btn" class="btn-icon" aria-label="GitHub connection" title="GitHub connection">
-          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.2M12 19.3V21.5M2.5 12h2.2M19.3 12h2.2M4.8 4.8l1.6 1.6M17.6 17.6l1.6 1.6M19.2 4.8l-1.6 1.6M6.4 17.6 4.8 19.2"/></svg>
-        </button>
-        <button type="button" data-dong-theme-toggle aria-label="Toggle color theme"></button>
+    <header class="dong-topbar nav-glass">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <a class="hub-link ui-chip" href="/" aria-label="Back to Hub">
+            <span aria-hidden="true">←</span>
+            <span>Hub</span>
+          </a>
+          <div class="topbar-heading">
+            <h1 class="topbar-title">Money</h1>
+            <p id="sync-label" class="topbar-sync topbar-sync-busy" role="status">
+              <span class="topbar-dot" aria-hidden="true"></span>
+              <span id="sync-text">Loading…</span>
+            </p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="refresh-btn" class="btn-icon" aria-label="Refresh" title="Refresh">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+          </button>
+          <button type="button" id="settings-btn" class="btn-icon" aria-label="GitHub connection" title="GitHub connection">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v2.2M12 19.3V21.5M2.5 12h2.2M19.3 12h2.2M4.8 4.8l1.6 1.6M17.6 17.6l1.6 1.6M19.2 4.8l-1.6 1.6M6.4 17.6 4.8 19.2"/></svg>
+          </button>
+        </div>
       </div>
     </header>
 
-    <nav id="tabs" class="dx-tabs" aria-label="Views" hidden></nav>
-    <div id="stage-bar" class="stage-bar" hidden>
-      <button type="button" id="hide-amounts-btn" class="text-btn" aria-pressed="false">Hide amounts</button>
-      <button type="button" id="fullscreen-btn" class="text-btn" aria-pressed="false">Full screen</button>
+    <div id="nav-bar" class="nav-bar" hidden>
+      <nav id="tabs" class="dx-tabs" aria-label="Primary views"></nav>
+      <div id="stage-bar" class="stage-bar">
+        <button type="button" id="hide-amounts-btn" class="text-btn ui-chip" aria-pressed="false">Hide amounts</button>
+        <button type="button" id="fullscreen-btn" class="text-btn ui-chip" aria-pressed="false">Full screen</button>
+      </div>
     </div>
+    <nav id="sub-tabs" class="sub-tabs" aria-label="Plan sections" hidden></nav>
 
-    <p id="demo-banner" class="banner dx-card" role="status" hidden>
-      <span>EXAMPLE DATA - fake numbers from fixtures/. <a href="./">Open real data</a></span>
+    <p id="demo-banner" class="banner ui-card" role="status" hidden>
+      <span>EXAMPLE DATA · fake numbers from fixtures/. <a href="./">Open real data</a></span>
     </p>
 
-    <main id="main" class="app-main dx-main" tabindex="-1" aria-busy="true">
-      <section id="connect" class="card dx-card connect" aria-labelledby="connect-title" hidden>
+    <main id="main" class="app-main" tabindex="-1" aria-busy="true">
+      <section id="connect" class="card ui-card connect" aria-labelledby="connect-title" hidden>
         <h2 id="connect-title" class="card-title">Connect sync</h2>
-        <p class="muted">Money reads <code>finance.json</code> from the private repo Dong-Xuyong/progress-sync. Paste a fine-grained GitHub token with Contents access on that repo only. Read-only is enough; this page never writes. The token stays in this browser, shared with Dong's other apps.</p>
+        <p class="muted">Money reads <code>finance.json</code> from the private repo Dong-Xuyong/progress-sync. Paste a fine-grained GitHub token with Contents read access on that repo only. This app is strictly read-only for your finance data and asks before saving or clearing your shared browser token.</p>
         <p id="connect-error" class="notice notice-error" role="alert" hidden></p>
         <form id="connect-form" autocomplete="off">
           <label class="field" for="token-input">
@@ -60,22 +69,22 @@
             <input id="token-input" type="password" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="github_pat_…" />
           </label>
           <div class="actions">
-            <button type="submit" class="btn dx-btn">Connect</button>
-            <button type="button" id="connect-clear" class="btn btn-ghost dx-btn dx-btn--ghost" hidden>Clear token</button>
-            <button type="button" id="connect-cancel" class="btn btn-ghost dx-btn dx-btn--ghost" hidden>Cancel</button>
-            <a class="btn btn-ghost dx-btn dx-btn--ghost" href="?demo=1">Try example data</a>
+            <button type="submit" class="btn ui-btn">Connect</button>
+            <button type="button" id="connect-clear" class="btn btn-ghost ui-btn ui-btn-ghost" hidden>Clear token</button>
+            <button type="button" id="connect-cancel" class="btn btn-ghost ui-btn ui-btn-ghost" hidden>Cancel</button>
+            <a class="btn btn-ghost ui-btn ui-btn-ghost" href="?demo=1">Try example data</a>
           </div>
         </form>
       </section>
 
-      <div id="load-error" class="card dx-card notice notice-error" role="alert" hidden>
+      <div id="load-error" class="card ui-card notice notice-error" role="alert" hidden>
         <p id="load-error-text"></p>
-        <button type="button" id="error-retry" class="btn btn-ghost dx-btn dx-btn--ghost">Retry</button>
+        <button type="button" id="error-retry" class="btn btn-ghost ui-btn ui-btn-ghost">Retry</button>
       </div>
 
       <div id="views" class="views"></div>
     </main>
-    <noscript><p class="banner dx-card">Money needs JavaScript to load.</p></noscript>
+    <noscript><p class="banner ui-card">Money needs JavaScript to load.</p></noscript>
   </div>
 
   <script src="dong-ui/gh-sync.js"></script>

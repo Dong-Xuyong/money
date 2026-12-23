@@ -27,7 +27,7 @@ function questionCard(questions, state, ctx) {
   const cost = costPerUse(state.price, state.uses);
   return el(
     "div",
-    { class: "card dx-card money-card check-card" },
+    { class: "card ui-card money-card check-card" },
     eyebrow("🛒 Purchase check"),
     el("p", { class: "section-label" }, "Question " + (step + 1) + " of " + questions.length),
     el("h2", { class: "check-question" }, question),
@@ -35,15 +35,15 @@ function questionCard(questions, state, ctx) {
     el(
       "div",
       { class: "choice-row" },
-      el("button", { type: "button", class: "btn dx-btn choice choice-no", onclick: () => answer(state, ctx, false) }, "No"),
-      el("button", { type: "button", class: "btn dx-btn choice choice-yes", onclick: () => answer(state, ctx, true) }, "Yes")
+      el("button", { type: "button", class: "btn ui-btn choice choice-no", onclick: () => answer(state, ctx, false) }, "No"),
+      el("button", { type: "button", class: "btn ui-btn choice choice-yes", onclick: () => answer(state, ctx, true) }, "Yes")
     ),
     step > 0
       ? el(
           "button",
           {
             type: "button",
-            class: "btn btn-ghost dx-btn dx-btn--ghost",
+            class: "btn btn-ghost ui-btn ui-btn-ghost",
             onclick: () => {
               state.step -= 1;
               ctx.rerender();
@@ -121,7 +121,7 @@ function resultCard(questions, state, ctx) {
   const cost = costPerUse(state.price, state.uses);
   return el(
     "div",
-    { class: "card dx-card money-card check-card" },
+    { class: "card ui-card money-card check-card" },
     eyebrow("🛒 Result"),
     el("h2", { class: "check-result" }, glyph + " " + verdict.title),
     cost == null ? null : el("p", { class: "cost-line num" }, costLine(cost, ctx)),
@@ -130,7 +130,7 @@ function resultCard(questions, state, ctx) {
       "button",
       {
         type: "button",
-        class: "btn btn-ghost dx-btn dx-btn--ghost",
+        class: "btn btn-ghost ui-btn ui-btn-ghost",
         onclick: () => {
           state.step = 0;
           state.answers = [];
@@ -168,7 +168,7 @@ function waitForm(state, ctx, days) {
       "button",
       {
         type: "button",
-        class: "btn dx-btn",
+        class: "btn ui-btn",
         onclick: () => {
           const label = state.label.trim() || "Purchase";
           addWaiting({ id: String(Date.now()), label, readyOn: readyDate(new Date(), days) });
@@ -185,7 +185,7 @@ function waitingCard(ctx) {
   const items = readWaiting();
   return el(
     "div",
-    { class: "card dx-card" },
+    { class: "card ui-card" },
     el("h2", { class: "card-title" }, "Waiting list"),
     items.length
       ? el(
@@ -208,7 +208,7 @@ function waitingCard(ctx) {
                   "button",
                   {
                     type: "button",
-                    class: "btn btn-ghost dx-btn dx-btn--ghost",
+                    class: "btn btn-ghost ui-btn ui-btn-ghost",
                     onclick: () => {
                       removeWaiting(item.id);
                       ctx.rerender();

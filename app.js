@@ -1,5 +1,6 @@
 import * as fmt from "./format.js";
 import { el } from "./dom.js";
+import { guardedTokenClear, guardedTokenSave } from "./sync-gate.js";
 
 const TOKEN_KEY = "dong-gh-sync";
 const HIDE_KEY = "money-hide-amounts";
@@ -9,17 +10,27 @@ const DATA_PATHS = ["finance", "progress-sync/finance"];
 const FIXTURES = { 1: "fixtures/finance.sample.json", nulls: "fixtures/finance.nulls.json" };
 const REFRESH_MS = 60_000;
 
+// All hash routes remain 100% supported. Default landing view is #advice (Monthly Financial Briefing).
 const VIEWS = [
-  { id: "overview", label: "💰 Overview", load: () => import("./views/overview.js") },
-  { id: "advice", label: "Advice", load: () => import("./views/advice.js") },
-  { id: "weekly", label: "📊 Weekly", load: () => import("./views/weekly.js") },
-  { id: "check", label: "🛒 Check", load: () => import("./views/check.js") },
-  { id: "categories", label: "🗂️ Categories", load: () => import("./views/categories.js") },
-  { id: "months", label: "Months", load: () => import("./views/months.js") },
-  { id: "subs", label: "Subs", load: () => import("./views/subs.js") },
-  { id: "savings", label: "Savings", load: () => import("./views/savings.js") },
-  { id: "budget", label: "Budget", load: () => import("./views/budget.js") },
+  { id: "advice", label: "Briefing", group: "advice", load: () => import("./views/advice.js") },
+  { id: "months", label: "Trends", group: "months", load: () => import("./views/months.js") },
+  { id: "subs", label: "Recurring", group: "subs", load: () => import("./views/subs.js") },
+  { id: "savings", label: "Savings", group: "plan", load: () => import("./views/savings.js") },
+  { id: "categories", label: "Categories", group: "plan", load: () => import("./views/categories.js") },
+  { id: "budget", label: "Budget", group: "plan", load: () => import("./views/budget.js") },
+  { id: "weekly", label: "Weekly", group: "plan", load: () => import("./views/weekly.js") },
+  { id: "check", label: "Check", group: "plan", load: () => import("./views/check.js") },
+  { id: "overview", label: "Overview", group: "plan", load: () => import("./views/overview.js") },
 ];
+
+const PRIMARY_TABS = [
+  { group: "advice", href: "#advice", label: "Briefing" },
+  { group: "months", href: "#months", label: "Trends" },
+  { group: "subs", href: "#subs", label: "Recurring" },
+  { group: "plan", href: "#savings", label: "Plan" },
+];
+
+const PLAN_SUB_TABS = VIEWS.filter((v) => v.group === "plan");
 
 const params = new URLSearchParams(location.search);
 const FIXTURE_URL = FIXTURES[params.get("demo")] || null;
@@ -32,6 +43,7 @@ const state = {
   error: null,
   lastSync: null,
   view: null,
+  lastPlanView: "savings",
   viewState: Object.fromEntries(VIEWS.map((v) => [v.id, {}])),
 };
 
@@ -127,19 +139,29 @@ async function refresh() {
 
 function currentViewId() {
   const id = location.hash.replace(/^#\/?/, "").split("?")[0];
+  if (id === "plan") return state.lastPlanView || "savings";
   return VIEWS.some((v) => v.id === id) ? id : VIEWS[0].id;
+}
+
+function currentViewMeta() {
+  const id = currentViewId();
+  return VIEWS.find((v) => v.id === id) || VIEWS[0];
 }
 
 function renderChrome() {
   const connected = DEMO || !!readToken();
   const showConnect = !connected || state.settingsOpen;
+  const active = currentViewMeta();
+  if (active.group === "plan") state.lastPlanView = active.id;
+
   $("connect").hidden = !showConnect;
   $("connect-clear").hidden = !readToken();
   $("connect-cancel").hidden = !connected;
   $("demo-banner").hidden = !DEMO;
-  $("tabs").hidden = !connected;
-  $("stage-bar").hidden = !connected;
+  $("nav-bar").hidden = !connected;
+  $("sub-tabs").hidden = !connected || active.group !== "plan" || !!state.settingsOpen;
   $("views").hidden = !connected || !!state.settingsOpen;
+
   const hidden = hideAmounts();
   document.body.classList.toggle("hide-amounts", hidden);
   const hideBtn = $("hide-amounts-btn");
@@ -178,8 +200,16 @@ function renderChrome() {
   err.hidden = !state.error || !connected;
   $("load-error-text").textContent = state.error || "";
 
-  for (const btn of document.querySelectorAll(".dx-tab")) {
-    if (btn.dataset.view === currentViewId()) btn.setAttribute("aria-current", "page");
+  for (const btn of document.querySelectorAll("#tabs .dx-tab")) {
+    if (btn.dataset.group === active.group) btn.setAttribute("aria-current", "page");
+    else btn.removeAttribute("aria-current");
+    if (btn.dataset.group === "plan") {
+      btn.setAttribute("href", "#" + state.lastPlanView);
+    }
+  }
+
+  for (const btn of document.querySelectorAll("#sub-tabs .sub-tab")) {
+    if (btn.dataset.view === active.id) btn.setAttribute("aria-current", "page");
     else btn.removeAttribute("aria-current");
   }
 }
@@ -218,7 +248,7 @@ async function renderView() {
     root.replaceChildren(
       el(
         "div",
-        { class: "card dx-card notice notice-error" },
+        { class: "card ui-card notice notice-error" },
         el("h2", { class: "card-title" }, "This view failed to render"),
         el("p", { class: "muted" }, String((err && err.message) || err))
       )
@@ -235,10 +265,19 @@ function openSettings(open) {
 
 function bind() {
   $("tabs").replaceChildren(
-    ...VIEWS.map((v) => el("a", { class: "dx-tab", href: "#" + v.id, dataset: { view: v.id } }, v.label))
+    ...PRIMARY_TABS.map((tab) =>
+      el("a", { class: "dx-tab", href: tab.href, dataset: { group: tab.group } }, tab.label)
+    )
+  );
+  $("sub-tabs").replaceChildren(
+    ...PLAN_SUB_TABS.map((v) =>
+      el("a", { class: "sub-tab ui-chip", href: "#" + v.id, dataset: { view: v.id } }, v.label)
+    )
   );
   for (const v of VIEWS) {
-    $("views").append(el("section", { id: "view-" + v.id, class: "view", dataset: { view: v.id }, "aria-label": v.label, hidden: true }));
+    $("views").append(
+      el("section", { id: "view-" + v.id, class: "view", dataset: { view: v.id }, "aria-label": v.label, hidden: true })
+    );
   }
 
   window.addEventListener("hashchange", () => renderView());
@@ -257,8 +296,12 @@ function bind() {
   $("connect-form").addEventListener("submit", (e) => {
     e.preventDefault();
     const input = $("token-input");
-    if (!saveToken(input.value)) {
-      input.focus();
+    const outcome = guardedTokenSave(saveToken, input.value, {
+      hasExisting: !!readToken(),
+      repo: REPO,
+    });
+    if (!outcome.ok) {
+      if (!outcome.cancelled) input.focus();
       return;
     }
     input.value = "";
@@ -266,7 +309,8 @@ function bind() {
     refresh();
   });
   $("connect-clear").addEventListener("click", () => {
-    clearToken();
+    const outcome = guardedTokenClear(clearToken);
+    if (!outcome.ok) return;
     state.data = null;
     state.error = null;
     state.settingsOpen = false;

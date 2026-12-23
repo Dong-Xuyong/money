@@ -5,7 +5,7 @@ import { BUCKET_META, WAITING, actualFlag, clampWidth, signedPct } from "../prac
 export function waitingCard(title) {
   return el(
     "div",
-    { class: "card dx-card empty" },
+    { class: "card ui-card empty" },
     el("h2", { class: "card-title" }, title),
     el("p", { class: "muted" }, WAITING)
   );

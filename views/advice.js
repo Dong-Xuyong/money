@@ -1,39 +1,72 @@
-// Monthly Advice. Reads finance.json monthlyReviews[] (newest first).
-//
-// Canonical lines, then fallbacks. The first non-empty string wins.
-// Each key is read on the review, then on review.lines, before the next key:
-//   where the money went: whereMoneyWent, whereItWent, spending, summary
-//   one change:           oneChange, change, nextChange, action
-//   one win:              oneWin, win, highlight
-// If that line is still missing and summaryLines is a non-empty array, a
-// string at summaryLines[0], [1], or [2] fills went, change, or win.
-// A numeric `spending` (or the other "went" keys), on the review or on lines,
-// is shown as money only when no sentence is present. Null stays unknown.
-// Optional metadata, when the key is present: month, updatedAt, savingsRate,
-// totalSpent, verdict, notes, partial.
+// Monthly Financial Briefing (default view & #advice deep link).
+// Centers Bellemere's monthlyReviews[] advice lines alongside MoM deltas,
+// 25-15-50-10 bucket split & outliers, top category drivers, and monthly habits.
 import { el } from "../dom.js";
 import * as fmt from "../format.js";
-import { eyebrow } from "./ui.js";
+import { signedPct } from "../practice.js";
+import {
+  extractAdviceLines,
+  extractWentAmount,
+  monthSnapshot,
+  reviewBaseLabel,
+  reviewItems,
+  reviewStamp,
+  sentence,
+} from "../briefing.js";
+import { alertBanner, eyebrow, splitList, statusChip } from "./ui.js";
 
-const WENT_KEYS = ["whereMoneyWent", "whereItWent", "spending", "summary"];
-const CHANGE_KEYS = ["oneChange", "change", "nextChange", "action"];
-const WIN_KEYS = ["oneWin", "win", "highlight"];
+export { extractAdviceLines };
 
 const EMPTY = "Bellemere's monthly review will appear here once written to finance.json.";
 
 export function render(root, data, ctx) {
   const items = reviewItems(data);
   if (!items.length) {
-    root.replaceChildren(emptyCard());
+    root.replaceChildren(emptyCard(data));
     return;
   }
 
-  const selected = items.find((item) => item.key === ctx.state.reviewKey) || items[0];
+  const selectedIndex = Math.max(
+    0,
+    items.findIndex((item) => item.key === ctx.state.reviewKey)
+  );
+  const selected = items[selectedIndex] || items[0];
   ctx.state.reviewKey = selected.key;
+
   const select = (key) => {
     ctx.state.reviewKey = key;
     ctx.rerender();
   };
+
+  const hide = !!(ctx && ctx.hideAmounts);
+  const snap = monthSnapshot(data, selected, items, hide);
+
+  const { node: switcher, selectedChip } = monthSwitcher(items, selectedIndex, select);
+  const hero = briefingHeroCard(snap, ctx, hide);
+  const details = detailGrid(snap, ctx, hide);
+
+  root.replaceChildren(...[switcher, hero, details].filter(Boolean));
+  if (selectedChip) selectedChip.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+function emptyCard(data) {
+  const hasMonths = Array.isArray(data && data.months) && data.months.length > 0;
+  return el(
+    "div",
+    { class: "card ui-card empty briefing-empty" },
+    eyebrow("Monthly briefing"),
+    el("h2", { class: "card-title" }, "Monthly Advice"),
+    el("p", { class: "muted" }, EMPTY),
+    hasMonths
+      ? el("div", { class: "empty-actions" }, el("a", { class: "btn btn-ghost ui-btn ui-btn-ghost", href: "#months" }, "View monthly cash-flow trends"))
+      : null
+  );
+}
+
+function monthSwitcher(items, selectedIndex, select) {
+  const selected = items[selectedIndex];
+  const newer = selectedIndex > 0 ? items[selectedIndex - 1] : null;
+  const older = selectedIndex < items.length - 1 ? items[selectedIndex + 1] : null;
 
   let selectedChip = null;
   const chips = items.map((item) => {
@@ -42,7 +75,7 @@ export function render(root, data, ctx) {
       "button",
       {
         type: "button",
-        class: "chip",
+        class: "chip ui-chip",
         "aria-pressed": pressed ? "true" : "false",
         onclick: () => select(item.key),
       },
@@ -52,56 +85,110 @@ export function render(root, data, ctx) {
     return chip;
   });
 
-  root.replaceChildren(
-    el("div", { class: "card dx-card" }, el("div", { class: "chips", "aria-label": "Months" }, chips)),
-    reviewCard(selected.review, ctx)
-  );
-  if (selectedChip) selectedChip.scrollIntoView({ block: "nearest", inline: "nearest" });
-}
-
-function emptyCard() {
-  return el(
+  const node = el(
     "div",
-    { class: "card dx-card empty" },
-    eyebrow("Monthly advice"),
-    el("h2", { class: "card-title" }, "Monthly Advice"),
-    el("p", { class: "muted" }, EMPTY)
+    { class: "card ui-card switcher-card" },
+    el(
+      "div",
+      { class: "switcher-row" },
+      items.length > 1
+        ? el(
+            "button",
+            {
+              type: "button",
+              class: "stepper-btn",
+              "aria-label": newer ? "Newer month: " + newer.label : "No newer month",
+              title: newer ? newer.label : "Latest month",
+              disabled: !newer,
+              onclick: newer ? () => select(newer.key) : null,
+            },
+            "‹"
+          )
+        : null,
+      el("div", { class: "chips", "aria-label": "Months" }, chips),
+      items.length > 1
+        ? el(
+            "button",
+            {
+              type: "button",
+              class: "stepper-btn",
+              "aria-label": older ? "Older month: " + older.label : "No older month",
+              title: older ? older.label : "Earliest month",
+              disabled: !older,
+              onclick: older ? () => select(older.key) : null,
+            },
+            "›"
+          )
+        : null
+    )
   );
+  return { node, selectedChip };
 }
 
-function reviewCard(review, ctx) {
+function briefingHeroCard(snap, ctx, hide) {
+  const review = snap.review;
   const title = cardTitle(review);
   const updated = updatedLine(review);
-  const stats = metaStats(review, ctx);
   const verdict = sentence(review.verdict);
   const notes = noteItems(review.notes);
   const advice = extractAdviceLines(review);
+  const kpis = kpiItems(snap, ctx, hide);
+
   return el(
     "article",
-    { class: "card dx-card money-card" },
-    eyebrow("Monthly advice"),
+    { class: "card ui-card money-card briefing-hero" },
     el(
-      "div",
-      { class: "card-head" },
-      el("h2", { class: "card-title" }, title),
-      review.partial === true ? el("span", { class: "badge badge-partial" }, "Partial") : null
+      "header",
+      { class: "briefing-head" },
+      el(
+        "div",
+        { class: "briefing-head-main" },
+        eyebrow("Monthly briefing"),
+        el("h2", { class: "briefing-title" }, title)
+      ),
+      el(
+        "div",
+        { class: "briefing-head-meta" },
+        review.partial === true
+          ? el("span", { class: "badge badge-partial" }, "Partial")
+          : review.partial === false
+            ? el("span", { class: "badge badge-active" }, "Complete")
+            : null,
+        updated ? el("span", { class: "muted small briefing-updated" }, "Updated " + updated) : null
+      )
     ),
-    updated ? el("p", { class: "muted small" }, "Updated " + updated) : null,
+    verdict
+      ? el(
+          "div",
+          { class: "briefing-verdict-wrap" },
+          el("h3", { class: "section-label sr-label" }, "Verdict"),
+          el("p", { class: "briefing-verdict" }, verdict)
+        )
+      : null,
     el(
       "div",
       { class: "advice-lines" },
-      line("advice-went", "Where the money went", advice.went || wentAmount(review, ctx)),
-      line("advice-change", "One change", advice.change || fmt.DASH),
-      line("advice-win", "One win", advice.win || fmt.DASH)
+      adviceBlock("advice-went", "Where the money went", advice.went || wentAmountText(review, ctx, hide)),
+      el(
+        "div",
+        { class: "advice-pair" },
+        adviceBlock("advice-win", "One win", advice.win || fmt.DASH),
+        adviceBlock("advice-change", "One change for next month", advice.change || fmt.DASH)
+      )
     ),
-    stats.length ? el("div", { class: "stats advice-meta" }, stats) : null,
-    verdict ? el("h3", { class: "section-label" }, "Verdict") : null,
-    verdict ? el("p", { class: "verdict" }, verdict) : null,
-    notes.length ? el("ul", { class: "note-list" }, notes.map((note) => el("li", {}, note))) : null
+    kpis.length ? el("div", { class: "kpi-grid", dataset: { count: String(kpis.length) } }, kpis) : null,
+    notes.length
+      ? el(
+          "div",
+          { class: "briefing-notes" },
+          el("h3", { class: "section-label" }, "Notes"),
+          el("ul", { class: "note-list" }, notes.map((note) => el("li", {}, note)))
+        )
+      : null
   );
 }
 
-function line(kind, label, text) {
+function adviceBlock(kind, label, text) {
   return el(
     "section",
     { class: "advice-line " + kind },
@@ -110,140 +197,296 @@ function line(kind, label, text) {
   );
 }
 
-function metaStats(review, ctx) {
-  const stats = [];
-  if (Object.prototype.hasOwnProperty.call(review, "savingsRate")) {
-    stats.push(stat("Savings rate", rateText(review.savingsRate)));
-  }
-  if (Object.prototype.hasOwnProperty.call(review, "totalSpent")) {
-    stats.push(stat("Spent", spentText(review.totalSpent, ctx)));
-  }
-  return stats;
-}
-
-function stat(label, value) {
-  return el("div", { class: "stat" }, el("span", { class: "label" }, label), el("span", { class: "stat-value num" }, value));
-}
-
-function reviewItems(data) {
-  const list = data && Array.isArray(data.monthlyReviews) ? data.monthlyReviews : [];
+function kpiItems(snap, ctx, hide) {
   const items = [];
-  list.forEach((review, index) => {
-    if (!review || typeof review !== "object" || Array.isArray(review)) return;
-    items.push({ review, index, key: reviewKey(review, index), label: "" });
-  });
-  items.sort((a, b) => {
-    const ma = monthKey(a.review);
-    const mb = monthKey(b.review);
-    if (ma !== mb) {
-      if (!ma) return 1;
-      if (!mb) return -1;
-      return mb.localeCompare(ma);
-    }
-    const sa = stamp(a.review);
-    const sb = stamp(b.review);
-    if (sa !== sb) {
-      if (!sa) return 1;
-      if (!sb) return -1;
-      return sb.localeCompare(sa);
-    }
-    return a.index - b.index;
-  });
-  const bases = items.map((item) => baseLabel(item.review));
-  return items.map((item, index) => {
-    const base = bases[index];
-    const shared = bases.filter((label) => label === base).length > 1;
-    if (!shared) return { ...item, label: base };
-    const day = stamp(item.review) ? fmt.date(item.review.updatedAt) : "";
-    const extra = day && day !== fmt.DASH && day !== base ? day : String(item.index + 1);
-    return { ...item, label: base + " · " + extra };
-  });
+  const review = snap.review;
+
+  if (snap.hasReviewSpent) {
+    const val = spentText(review.totalSpent, ctx, hide);
+    const sub = deltaBadge(snap.spentDelta, ctx, { invertTone: true });
+    items.push(kpiCard("Spent", val, sub));
+  } else if (!hide && fmt.isNum(snap.outFlow)) {
+    const val = ctx.money(snap.outFlow);
+    const sub = deltaBadge(snap.spentDelta, ctx, { invertTone: true });
+    items.push(kpiCard("Spent", val, sub));
+  }
+
+  if (snap.hasReviewRate) {
+    const val = rateText(review.savingsRate);
+    const sub = savingsRateSub(snap);
+    items.push(kpiCard("Savings rate", val, sub));
+  }
+
+  if (!hide && snap.hasFlowData && fmt.isNum(snap.net)) {
+    const val = ctx.signedMoney(snap.net);
+    const sub = deltaBadge(snap.netDelta, ctx, { invertTone: false });
+    items.push(kpiCard("Net cash flow", val, sub, "tone-" + fmt.tone(snap.net)));
+  }
+
+  if (snap.joy) {
+    const val = snap.joy.pct == null ? fmt.DASH : signedPct(snap.joy.pct);
+    const sub = joySub(snap.joy, ctx, hide);
+    items.push(kpiCard("Joy jar", val, sub));
+  }
+
+  return items;
 }
 
-function reviewKey(review, index) {
-  return [monthKey(review), stamp(review), String(index)].join("|");
+function kpiCard(label, value, sub, valueClass) {
+  return el(
+    "div",
+    { class: "kpi-card" },
+    el("span", { class: "label" }, label),
+    el("span", { class: "kpi-value num" + (valueClass ? " " + valueClass : "") }, value),
+    sub ? el("div", { class: "kpi-sub" }, sub) : null
+  );
 }
 
-function monthKey(review) {
-  const named = validMonth(review.month);
-  if (named) return named;
-  const updated = stamp(review);
-  return updated ? validMonth(updated.slice(0, 7)) : "";
+function deltaBadge(delta, ctx, { invertTone = false } = {}) {
+  if (!delta || !fmt.isNum(delta.diff)) return null;
+  const prevLabel = delta.prevMonth ? " vs " + fmt.monthLabel(delta.prevMonth, { short: true }) : "";
+  const pctPart =
+    fmt.isNum(delta.pct) && Math.abs(delta.pct) < 999
+      ? " (" + (delta.pct > 0 ? "+" : "") + Math.round(delta.pct) + "%)"
+      : "";
+  const good = invertTone ? delta.diff < 0 : delta.diff > 0;
+  const bad = invertTone ? delta.diff > 0 : delta.diff < 0;
+  const cls = good ? "delta-pill delta-good" : bad ? "delta-pill delta-bad" : "delta-pill delta-flat";
+  return el("span", { class: cls + " num" }, ctx.signedMoney(delta.diff) + pctPart + prevLabel);
 }
 
-function validMonth(value) {
-  const match = typeof value === "string" ? /^(\d{4})-(\d{2})$/.exec(value) : null;
-  if (!match) return "";
-  const month = Number(match[2]);
-  return month >= 1 && month <= 12 ? match[1] + "-" + match[2] : "";
+function savingsRateSub(snap) {
+  const parts = [];
+  if (snap.savingsRateDelta && fmt.isNum(snap.savingsRateDelta.diff)) {
+    const d = Math.round(snap.savingsRateDelta.diff * 10) / 10;
+    const sign = d > 0 ? "+" : d < 0 ? "\u2212" : "";
+    const abs = Number.isInteger(Math.abs(d)) ? String(Math.abs(d)) : Math.abs(d).toFixed(1);
+    const prev = snap.savingsRateDelta.prevMonth ? " vs " + fmt.monthLabel(snap.savingsRateDelta.prevMonth, { short: true }) : "";
+    const cls = d > 0 ? "delta-pill delta-good" : d < 0 ? "delta-pill delta-bad" : "delta-pill delta-flat";
+    parts.push(el("span", { class: cls + " num" }, sign + abs + " pts" + prev));
+  } else if (fmt.isNum(snap.savingsRateTarget)) {
+    parts.push(el("span", { class: "muted small num" }, "Target " + signedPct(snap.savingsRateTarget)));
+  }
+  return parts.length ? parts : null;
 }
 
-function stamp(review) {
-  return typeof review.updatedAt === "string" ? review.updatedAt : "";
+function joySub(joy, ctx, hide) {
+  const bits = [];
+  if (joy.status) bits.push(statusChip(joy.status));
+  if (!hide && !joy.fromPublic && fmt.isNum(joy.spent) && fmt.isNum(joy.cap)) {
+    bits.push(el("span", { class: "muted small num" }, ctx.money(joy.spent) + " / " + ctx.money(joy.cap)));
+  }
+  return bits.length ? bits : null;
 }
 
-function baseLabel(review) {
-  const named = validMonth(review.month);
-  if (named) return fmt.monthLabel(named);
-  if (stamp(review) && fmt.date(review.updatedAt) !== fmt.DASH) return fmt.date(review.updatedAt);
-  return "Review";
+function detailGrid(snap, ctx, hide) {
+  const left = snap.split ? splitDetailCard(snap.split) : null;
+  const right = driversDetailCard(snap, ctx, hide);
+  if (!left && !right) return null;
+  return el("div", { class: left && right ? "briefing-grid" : "briefing-grid is-single" }, left, right);
+}
+
+function splitDetailCard(split) {
+  const outlierSummary = split.outliers.length
+    ? split.outliers
+        .map((row) => {
+          if (row.negative) return `${row.name} is negative (${signedPct(row.actual)})`;
+          const over = Math.round(row.delta * 10) / 10;
+          return `${row.name} at ${signedPct(row.actual)} (+${over} pts over ${signedPct(row.target)} target)`;
+        })
+        .join("; ") + "."
+    : null;
+
+  return el(
+    "section",
+    { class: "card ui-card money-card" },
+    el(
+      "div",
+      { class: "card-head" },
+      el("h2", { class: "card-title" }, "25 · 15 · 50 · 10 split"),
+      split.partial
+        ? el("span", { class: "badge badge-partial" }, "Partial")
+        : el("span", { class: "muted small" }, fmt.monthLabel(split.month))
+    ),
+    outlierSummary
+      ? el("p", { class: "outlier-callout" }, el("strong", {}, "Outlier: "), outlierSummary)
+      : el("p", { class: "muted small" }, "All four buckets are within target for " + fmt.monthLabel(split.month) + "."),
+    splitList(split.rows.map((r) => ({ id: r.id, target: r.target, actual: r.actual })))
+  );
+}
+
+function driversDetailCard(snap, ctx, hide) {
+  const hasDrivers = snap.drivers && snap.drivers.items.length > 0;
+  const hasOneOffs = snap.oneOffs && snap.oneOffs.length > 0;
+  const hasPayday = !!snap.payday;
+  const hasAlerts = snap.alerts && snap.alerts.length > 0;
+  if (!hasDrivers && !hasOneOffs && !hasPayday && !hasAlerts) return null;
+
+  const sections = [];
+
+  if (hasDrivers) {
+    const top = snap.drivers.items.slice(0, 5);
+    const maxVal = hide ? Math.max(...top.map((d) => d.sharePct || 0), 1) : Math.max(...top.map((d) => d.amount || 0), 1);
+    sections.push(
+      el(
+        "div",
+        { class: "driver-block" },
+        el(
+          "div",
+          { class: "card-head" },
+          el("h2", { class: "card-title" }, "Top spending drivers"),
+          el("span", { class: "muted small" }, snap.drivers.weekCount + (snap.drivers.weekCount === 1 ? " week tracked" : " weeks tracked"))
+        ),
+        el(
+          "ul",
+          { class: "rows driver-rows" },
+          top.map((item) => {
+            const fillPct = hide
+              ? Math.max(0, Math.min(100, item.sharePct || 0))
+              : Math.max(0, Math.min(100, ((item.amount || 0) / maxVal) * 100));
+            const valueText = hide
+              ? item.sharePct == null
+                ? fmt.DASH
+                : signedPct(item.sharePct)
+              : ctx.money(item.amount);
+            const shareText = !hide && fmt.isNum(item.sharePct) ? signedPct(item.sharePct) + " of tracked" : "";
+            const capText = !hide && fmt.isNum(item.cap) ? "Cap " + ctx.money(item.cap) : "";
+            const subLine = [shareText, capText].filter(Boolean).join(" · ");
+            return el(
+              "li",
+              { class: "row" },
+              el(
+                "div",
+                { class: "row-main", style: { flex: "1" } },
+                el(
+                  "div",
+                  { class: "driver-title-row" },
+                  el("span", { class: "row-title" }, (item.emoji ? item.emoji + " " : "") + item.name),
+                  item.overCap ? el("span", { class: "mark mark-over" }, "Over cap") : null,
+                  item.joyJar && !item.overCap ? el("span", { class: "mark mark-joy" }, "Joy jar") : null
+                ),
+                el(
+                  "div",
+                  {
+                    class: "progress driver-bar",
+                    role: "progressbar",
+                    "aria-label": item.name,
+                    "aria-valuemin": "0",
+                    "aria-valuemax": "100",
+                    "aria-valuenow": String(Math.round(fillPct)),
+                    "aria-valuetext": valueText,
+                  },
+                  el("div", {
+                    class: "progress-fill" + (item.overCap ? " is-over" : " is-alt"),
+                    style: { width: fillPct + "%" },
+                  })
+                ),
+                subLine ? el("span", { class: "muted small num" }, subLine) : null
+              ),
+              el("div", { class: "row-end" }, el("span", { class: "num driver-amt" }, valueText))
+            );
+          })
+        )
+      )
+    );
+  }
+
+  if (hasOneOffs) {
+    sections.push(
+      el(
+        "div",
+        { class: "driver-block" },
+        el("h3", { class: "section-label" }, "One-offs this month"),
+        el(
+          "ul",
+          { class: "rows" },
+          snap.oneOffs.map((item) =>
+            el(
+              "li",
+              { class: "row" },
+              el(
+                "div",
+                { class: "row-main" },
+                el("span", { class: "row-title" }, sentence(item.label) || fmt.DASH),
+                el("span", { class: "muted small" }, fmt.date(item.date))
+              ),
+              el("div", { class: "row-end" }, el("span", { class: "num" }, ctx.money(item.amount)))
+            )
+          )
+        )
+      )
+    );
+  }
+
+  if (hasPayday) {
+    const p = snap.payday;
+    sections.push(
+      el(
+        "div",
+        { class: "driver-block" },
+        el(
+          "div",
+          { class: "card-head" },
+          el("h3", { class: "section-label" }, "Payday transfer"),
+          p.streak ? el("span", { class: "mark" }, p.streak + (p.streak === 1 ? " mo streak" : " mo streak")) : null
+        ),
+        el(
+          "div",
+          { class: "payday-inline" },
+          el(
+            "div",
+            { class: "row-main" },
+            el("span", { class: "row-title" }, p.mark.icon + " " + p.mark.label),
+            p.salaryDate ? el("span", { class: "muted small" }, "Salary " + fmt.date(p.salaryDate)) : null,
+            p.note ? el("span", { class: "muted small" }, p.note) : null
+          ),
+          !hide && !p.fromPublic && fmt.isNum(p.amount)
+            ? el("span", { class: "num row-title" }, ctx.money(p.amount))
+            : null
+        )
+      )
+    );
+  }
+
+  if (hasAlerts) {
+    sections.push(
+      el(
+        "div",
+        { class: "driver-block" },
+        el("h3", { class: "section-label" }, "Active alerts"),
+        el("div", { class: "alert-stack" }, snap.alerts.map(alertBanner))
+      )
+    );
+  }
+
+  sections.push(
+    el(
+      "div",
+      { class: "drilldown-links" },
+      el("a", { class: "drill-link", href: "#months" }, "Compare all months \u2192"),
+      el("a", { class: "drill-link", href: "#subs" }, "Review recurring \u2192")
+    )
+  );
+
+  return el("section", { class: "card ui-card money-card drivers-card" }, ...sections);
 }
 
 function cardTitle(review) {
-  const label = baseLabel(review);
+  const label = reviewBaseLabel(review);
   return label === "Review" ? "Monthly review" : label;
 }
 
 function updatedLine(review) {
-  if (!stamp(review)) return "";
-  const day = fmt.date(review.updatedAt);
+  const stamp = reviewStamp(review);
+  if (!stamp) return "";
+  const day = fmt.date(stamp);
   return day === fmt.DASH ? "" : day;
 }
 
-// Sentences for the three advice lines. Empty string means still missing.
-// Key order is the priority: for each key, the review itself wins over lines.
-function extractAdviceLines(review) {
-  return {
-    went: adviceLine(review, WENT_KEYS, 0),
-    change: adviceLine(review, CHANGE_KEYS, 1),
-    win: adviceLine(review, WIN_KEYS, 2),
-  };
-}
-
-function adviceLine(review, keys, index) {
-  const nested = linesObject(review);
-  for (const key of keys) {
-    const top = sentence(review[key]);
-    if (top) return top;
-    const inner = nested ? sentence(nested[key]) : "";
-    if (inner) return inner;
-  }
-  return summaryLine(review, index);
-}
-
-function linesObject(review) {
-  const lines = review.lines;
-  if (!lines || typeof lines !== "object" || Array.isArray(lines)) return null;
-  return lines;
-}
-
-function summaryLine(review, index) {
-  const list = review.summaryLines;
-  if (!Array.isArray(list) || list.length === 0) return "";
-  return sentence(list[index]);
-}
-
-function wentAmount(review, ctx) {
-  const nested = linesObject(review);
-  for (const key of WENT_KEYS) {
-    if (fmt.isNum(review[key])) return ctx.hideAmounts ? "Hidden" : ctx.money(review[key]);
-    if (nested && fmt.isNum(nested[key])) return ctx.hideAmounts ? "Hidden" : ctx.money(nested[key]);
-  }
-  return fmt.DASH;
-}
-
-function sentence(value) {
-  return typeof value === "string" && value.trim() ? value.trim() : "";
+function wentAmountText(review, ctx, hide) {
+  const val = extractWentAmount(review);
+  if (!fmt.isNum(val)) return fmt.DASH;
+  return hide ? "Hidden" : ctx.money(val);
 }
 
 function rateText(value) {
@@ -252,9 +495,9 @@ function rateText(value) {
   return fmt.pct(n, Number.isInteger(n) ? 0 : 1);
 }
 
-function spentText(value, ctx) {
+function spentText(value, ctx, hide) {
   if (!fmt.isNum(value)) return fmt.DASH;
-  if (ctx.hideAmounts) return "Hidden";
+  if (hide) return "Hidden";
   return ctx.money(value);
 }
 
