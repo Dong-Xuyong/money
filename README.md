@@ -1,25 +1,24 @@
 # Money
 
-A read-only view of Dong's money: monthly in/out per account, subscriptions, the emergency fund, and budget buckets.
+Dong's read-only **Monthly Financial Briefing**: where the money went, one concrete win, one concrete change for next month, month-over-month trends, recurring costs, and savings goals.
 
 Live: https://dong-xuyong.github.io/money/
 
-The data is not in this repo. The page reads `finance.json` from the private repo Dong-Xuyong/progress-sync through the GitHub Contents API. It tries the repo root first, then `progress-sync/finance.json`. It reloads on window focus and every 60 seconds, and it never writes.
+The data is not in this repo. The page reads `finance.json` from the private repo `Dong-Xuyong/progress-sync` through the GitHub Contents API. It tries the repo root first (`finance.json`), then `progress-sync/finance.json`. It reloads on window focus and every 60 seconds, and never writes to `finance.json`. Saving or clearing the shared browser sync token (`dong-gh-sync`) is protected by an ask-first confirmation gate.
 
-Connect: paste a fine-grained GitHub token scoped to Dong-Xuyong/progress-sync only, with Contents read access, on the Connect sync screen. It is stored in localStorage key `dong-gh-sync`, shared with Dong's other apps (crew-log and others).
+Connect: paste a fine-grained GitHub token scoped to `Dong-Xuyong/progress-sync` only, with Contents read access, on the Connect sync screen. It is stored in localStorage key `dong-gh-sync`, shared with Dong's other apps.
 
 Demo: `?demo=1` loads `fixtures/finance.sample.json`, and `?demo=nulls` loads `fixtures/finance.nulls.json` (edge cases). Fixtures hold fake numbers only.
 
 Layout:
 
-- `index.html`, `app.js`: shell (title link home, tabs, Hide amounts, full screen, connect screen, routing). Default tab is `#overview`.
-- `format.js`: null-safe formatters (null always renders as `—`), and `dom.js`: safe element builder
-- `practice.js`: readers for the finance.json sections. Missing sections stay empty.
-- `views/*.js`: one file per tab (`overview`, `advice`, `weekly`, `check`, `categories`, `months`, `subs`, `savings`, `budget`), each exporting `render(root, data, ctx)`. Advice reads `monthlyReviews[]`.
-- `dong-ui/`: vendored shared theme and `gh-sync.js`
+- `index.html`, `app.js`, `styles.css`: canonical `dong-ui` shell (`← Hub` topbar, 4 primary tabs — **Briefing** (`#advice`, default), **Trends** (`#months`), **Recurring** (`#subs`), **Plan** (`#savings` with sub-tabs for Categories, Budget, Weekly, Check, Overview), Hide amounts, full screen, connect screen). All legacy hash routes remain supported.
+- `briefing.js`: pure null-safe advice extraction (`extractAdviceLines` supporting top-level keys, nested `review.lines`, and `summaryLines[]` fallback), monthly aggregation, month-over-month deltas, bucket outlier detection, and category drivers.
+- `sync-gate.js`: ask-first confirmation gate for write, sync, and shared token mutations.
+- `format.js`, `dom.js`, `practice.js`, `figures.js`, `waiting.js`: null-safe formatters (`null` always renders as `—`), DOM builder, and finance.json readers.
+- `views/*.js`: modular view renderers (`advice`, `months`, `subs`, `savings`, `categories`, `budget`, `weekly`, `check`, `overview`), each exporting `render(root, data, ctx)`.
+- `dong-ui/`: vendored shared `dong-ui` theme (`theme.css`, `theme.js`, follows the Hub's shared `dong-ui-theme` localStorage preference) and `gh-sync.js`.
 
 Hide amounts (localStorage `money-hide-amounts`, off by default) draws a section from the top-level `public` object when that object covers it, and hides euro amounts everywhere else. The purchase waiting list (localStorage `money-waiting-list`) stores a label and a ready date on this device only.
 
-Weekly verdicts are shown as written. Bucket actuals are signed percentages: the bar clamps to 0–100 and the label keeps the real number, with a warning when it is over target or negative. The joy jar is labeled with `joyJar.month`, the latest complete month.
-
-Remaining work is split in PLAN.md. To run locally: `python3 -m http.server 8000`, then open `http://localhost:8000/?demo=1`. Tests: `node --test tests/*.test.mjs`.
+To run locally: `python3 -m http.server 8000`, then open `http://localhost:8000/?demo=1`. Tests: `node --test tests/*.test.mjs`.

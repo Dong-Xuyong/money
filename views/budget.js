@@ -39,7 +39,7 @@ function basisCard(budget, ctx) {
   const basis = typeof budget.basis === "string" && budget.basis !== "" ? budget.basis : null;
   return el(
     "div",
-    { class: "card dx-card" },
+    { class: "card ui-card" },
     el("div", { class: "label" }, "Reference income"),
     el("div", { class: "stat-value num" }, income),
     basis ? el("p", { class: "muted small" }, basis) : null
@@ -107,7 +107,7 @@ function bucketsCard(buckets, ctx) {
       )
     );
   }
-  return el("div", { class: "card dx-card" }, children);
+  return el("div", { class: "card ui-card" }, children);
 }
 
 function sortedOneOffs(oneOffs) {
@@ -155,7 +155,7 @@ function oneOffsCard(oneOffs, ctx) {
       )
     );
   }
-  return el("div", { class: "card dx-card" }, children);
+  return el("div", { class: "card ui-card" }, children);
 }
 
 export function render(root, data, ctx) {

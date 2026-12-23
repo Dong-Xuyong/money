@@ -160,7 +160,8 @@ test("purchase check walks the rules questions and keeps price off the waiting l
   const saved = JSON.parse(writes[0][1]);
   assert.equal(saved[0].label, "Example coat");
   assert.equal(saved[0].readyOn, readyDate(new Date(), 2));
-  assert.equal(JSON.stringify(saved).includes("80"), false);
+  assert.deepEqual(Object.keys(saved[0]).sort(), ["id", "label", "readyOn"]);
+  assert.equal(saved[0].label.includes("80"), false);
   assert.equal(JSON.stringify(saved).includes("price"), false);
   assert.match(root.textContent, /Example coat/);
   localStorage.setItem = original;

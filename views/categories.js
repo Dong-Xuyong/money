@@ -23,7 +23,7 @@ function listCard(categories, ctx) {
   if (groups.has("other")) order.push("other");
   return el(
     "div",
-    { class: "card dx-card money-card" },
+    { class: "card ui-card money-card" },
     eyebrow("🗂️ Categories"),
     el("h2", { class: "card-title" }, "Buckets and caps"),
     order.map((bucket) => group(bucket, groups.get(bucket), ctx))
@@ -67,7 +67,7 @@ function capLabel(category, ctx) {
 function rulesCard(rules) {
   return el(
     "div",
-    { class: "card dx-card money-card" },
+    { class: "card ui-card money-card" },
     el("h2", { class: "card-title" }, "When you get an alert"),
     el(
       "ul",

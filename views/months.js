@@ -1,15 +1,10 @@
-// Months tab. Selected month lives in ctx.state.month and survives re-renders.
+// Trends / Months tab. Selected month lives in ctx.state.month and survives re-renders.
 import { amount, amountText } from "../figures.js";
+import { trendSummary } from "../briefing.js";
+import { eyebrow } from "./ui.js";
 
 function asObject(value) {
   return value && typeof value === "object" && !Array.isArray(value) ? value : {};
-}
-
-function monthEntries(data) {
-  const list = data && Array.isArray(data.months) ? data.months : [];
-  return list
-    .filter((month) => month && typeof month === "object")
-    .sort((a, b) => String(a.month || "").localeCompare(String(b.month || "")));
 }
 
 function flowMax(months, isNum) {
@@ -31,9 +26,10 @@ function flowMax(months, isNum) {
  */
 export function render(root, data, ctx) {
   const { el, fmt } = ctx;
-  const months = monthEntries(data);
+  const trends = trendSummary(data);
+  const months = trends.months;
   if (!months.length) {
-    root.replaceChildren(el("div", { class: "card dx-card empty" }, el("p", { class: "muted" }, "No months in finance.json yet.")));
+    root.replaceChildren(el("div", { class: "card ui-card empty" }, el("p", { class: "muted" }, "No months in finance.json yet.")));
     return;
   }
 
@@ -50,7 +46,7 @@ export function render(root, data, ctx) {
       "button",
       {
         type: "button",
-        class: "chip",
+        class: "chip ui-chip",
         "aria-pressed": pressed ? "true" : "false",
         onclick: () => select(month.month),
       },
@@ -60,18 +56,64 @@ export function render(root, data, ctx) {
     return chip;
   });
 
-  const summary = summaryCard(el, fmt, ctx, data, selected);
+  const deltas = trends.deltasByMonth.get(selected.month) || {};
+  const overview = trendStripCard(el, fmt, ctx, trends, selected, deltas);
   const chart = chartCard(el, fmt, ctx, months, selected, select);
+  const summary = summaryCard(el, fmt, ctx, data, selected, deltas);
 
-  root.replaceChildren(el("div", { class: "card dx-card" }, el("div", { class: "chips" }, chips)), summary, chart);
+  root.replaceChildren(
+    el("div", { class: "card ui-card switcher-card" }, el("div", { class: "chips", "aria-label": "Months" }, chips)),
+    overview,
+    chart,
+    summary
+  );
   if (selectedChip) selectedChip.scrollIntoView({ block: "nearest", inline: "nearest" });
 }
 
-function summaryCard(el, fmt, ctx, data, month) {
+function trendStripCard(el, fmt, ctx, trends, selected, deltas) {
+  const max = flowMax(trends.months, fmt.isNum);
+  const avgLabel = trends.basedOnComplete ? "Avg monthly out" : "Avg out (partial)";
+  const avgNetLabel = trends.basedOnComplete ? "Avg monthly net" : "Avg net (partial)";
+
+  const outDeltaText =
+    !ctx.hideAmounts && deltas.out && fmt.isNum(deltas.out.diff)
+      ? ctx.signedMoney(deltas.out.diff) + " vs " + fmt.monthLabel(deltas.prevMonth, { short: true })
+      : fmt.DASH;
+  const outDeltaTone =
+    !ctx.hideAmounts && deltas.out && fmt.isNum(deltas.out.diff)
+      ? deltas.out.diff < 0
+        ? "tone-pos"
+        : deltas.out.diff > 0
+          ? "tone-neg"
+          : "tone-zero"
+      : "tone-unknown";
+
+  return el(
+    "div",
+    { class: "card ui-card money-card" },
+    eyebrow("Cash-flow trends"),
+    el(
+      "div",
+      { class: "card-head" },
+      el("h2", { class: "card-title" }, trends.months.length + (trends.months.length === 1 ? " month tracked" : " months tracked")),
+      el("span", { class: "muted small" }, "Selected: " + fmt.monthLabel(selected.month))
+    ),
+    el(
+      "div",
+      { class: "stats" },
+      stat(el, avgLabel, amount(ctx, trends.avgOut, max)),
+      stat(el, avgNetLabel, amount(ctx, trends.avgNet, max, { signed: true }), "tone-" + fmt.tone(trends.avgNet)),
+      stat(el, "Out vs prior", ctx.hideAmounts ? "Hidden" : outDeltaText, ctx.hideAmounts ? "tone-unknown" : outDeltaTone)
+    )
+  );
+}
+
+function summaryCard(el, fmt, ctx, data, month, deltas) {
   const combined = asObject(month.combined);
   const accounts = Array.isArray(data.accounts) ? data.accounts : [];
   const flows = asObject(month.accounts);
   const seen = new Set();
+  const basis = flowBasis(combined, fmt);
 
   const accountRows = [];
   for (const account of accounts) {
@@ -79,11 +121,11 @@ function summaryCard(el, fmt, ctx, data, month) {
     const id = account.id;
     if (id != null) seen.add(String(id));
     const name = typeof account.name === "string" && account.name ? account.name : id != null ? String(id) : "—";
-    accountRows.push(accountRow(el, ctx, fmt, name, id != null ? flows[id] : null, flowBasis(combined, fmt)));
+    accountRows.push(accountRow(el, ctx, fmt, name, id != null ? flows[id] : null, basis));
   }
   for (const id of Object.keys(flows)) {
     if (seen.has(id)) continue;
-    accountRows.push(accountRow(el, ctx, fmt, id, flows[id], flowBasis(combined, fmt)));
+    accountRows.push(accountRow(el, ctx, fmt, id, flows[id], basis));
   }
 
   const noteTexts = Array.isArray(month.notes) ? month.notes.filter((note) => typeof note === "string" && note !== "") : [];
@@ -91,7 +133,7 @@ function summaryCard(el, fmt, ctx, data, month) {
 
   return el(
     "div",
-    { class: "card dx-card" },
+    { class: "card ui-card money-card" },
     el(
       "div",
       { class: "card-head" },
@@ -101,30 +143,50 @@ function summaryCard(el, fmt, ctx, data, month) {
     el(
       "div",
       { class: "stats" },
-      stat(el, "In", amount(ctx, combined.in, flowBasis(combined, fmt))),
-      stat(el, "Out", amount(ctx, combined.out, flowBasis(combined, fmt))),
-      stat(el, "Net", amount(ctx, combined.net, flowBasis(combined, fmt), { signed: true }), "tone-" + fmt.tone(combined.net))
+      stat(el, "In", amount(ctx, combined.in, basis), null, deltaCaption(el, fmt, ctx, deltas.in, false)),
+      stat(el, "Out", amount(ctx, combined.out, basis), null, deltaCaption(el, fmt, ctx, deltas.out, true)),
+      stat(
+        el,
+        "Net",
+        amount(ctx, combined.net, basis, { signed: true }),
+        "tone-" + fmt.tone(combined.net),
+        deltaCaption(el, fmt, ctx, deltas.net, false)
+      )
     ),
     el(
-      "table",
-      { class: "table" },
+      "div",
+      { class: "table-wrap" },
       el(
-        "thead",
-        {},
-        el("tr", {}, el("th", {}, "Account"), el("th", {}, "In"), el("th", {}, "Out"), el("th", {}, "Net"))
-      ),
-      el("tbody", {}, accountRows, el("tr", { class: "is-total" }, el("td", {}, "Combined"), ...flowCells(el, ctx, fmt, combined, flowBasis(combined, fmt))))
+        "table",
+        { class: "table" },
+        el(
+          "thead",
+          {},
+          el("tr", {}, el("th", {}, "Account"), el("th", {}, "In"), el("th", {}, "Out"), el("th", {}, "Net"))
+        ),
+        el("tbody", {}, accountRows, el("tr", { class: "is-total" }, el("td", {}, "Combined"), ...flowCells(el, ctx, fmt, combined, basis)))
+      )
     ),
     notes
   );
 }
 
-function stat(el, label, value, tone) {
+function deltaCaption(el, fmt, ctx, delta, invertTone) {
+  if (ctx.hideAmounts || !delta || !fmt.isNum(delta.diff)) return null;
+  const prev = delta.prevMonth ? " vs " + fmt.monthLabel(delta.prevMonth, { short: true }) : "";
+  const good = invertTone ? delta.diff < 0 : delta.diff > 0;
+  const bad = invertTone ? delta.diff > 0 : delta.diff < 0;
+  const cls = good ? "tone-pos" : bad ? "tone-neg" : "muted";
+  return el("span", { class: "small num " + cls }, ctx.signedMoney(delta.diff) + prev);
+}
+
+function stat(el, label, value, tone, sub) {
   return el(
     "div",
     { class: "stat" },
     el("span", { class: "label" }, label),
-    el("span", { class: tone ? "stat-value " + tone : "stat-value" }, value)
+    el("span", { class: tone ? "stat-value num " + tone : "stat-value num" }, value),
+    sub || null
   );
 }
 
@@ -173,8 +235,13 @@ function chartCard(el, fmt, ctx, months, selected, select) {
 
   return el(
     "div",
-    { class: "card dx-card" },
-    el("h2", { class: "card-title" }, "In vs out"),
+    { class: "card ui-card money-card" },
+    el(
+      "div",
+      { class: "card-head" },
+      el("h2", { class: "card-title" }, "In vs out"),
+      el("span", { class: "muted small" }, "Tap a month to inspect")
+    ),
     el("div", { class: "bars" }, columns),
     el(
       "div",

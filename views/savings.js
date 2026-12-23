@@ -24,7 +24,7 @@ function emergencyCard(ef, ctx, data) {
   const note = typeof ef.note === "string" && ef.note !== "" ? ef.note : null;
   return el(
     "div",
-    { class: "card dx-card" },
+    { class: "card ui-card" },
     el("h2", { class: "card-title" }, "Emergency fund"),
     el(
       "div",
@@ -58,7 +58,7 @@ function hiddenEmergency(data) {
   const status = pct == null ? "— · — to go" : pct >= 100 ? "Goal reached" : signedPct(pct);
   return el(
     "div",
-    { class: "card dx-card" },
+    { class: "card ui-card" },
     el("h2", { class: "card-title" }, "Emergency fund"),
     el("div", { class: "stat-big num" }, status),
     el(
@@ -89,7 +89,7 @@ function targetCard(ef, target, ctx) {
     const pct = fmt.isNum(target) && fmt.isNum(ef.goal) && ef.goal > 0 ? (target / ef.goal) * 100 : null;
     return el(
       "div",
-      { class: "card dx-card" },
+      { class: "card ui-card" },
       el("div", { class: "label" }, "Monthly savings target"),
       el("div", { class: "stat-value num" }, pct == null ? fmt.DASH : signedPct(pct) + " of the goal")
     );
@@ -103,7 +103,7 @@ function targetCard(ef, target, ctx) {
       : null;
   return el(
     "div",
-    { class: "card dx-card" },
+    { class: "card ui-card" },
     el("div", { class: "label" }, "Monthly savings target"),
     el("div", { class: "stat-value num" }, value),
     pace ? el("p", { class: "muted small" }, pace) : null
@@ -119,7 +119,7 @@ function balancesCard(data, ctx) {
   }
   return el(
     "div",
-    { class: "card dx-card" },
+    { class: "card ui-card" },
     el("h2", { class: "card-title" }, "Balances"),
     accounts.length
       ? el(
@@ -155,7 +155,7 @@ function investingCard(data, ctx) {
   const width = pct == null ? 0 : Math.max(0, Math.min(100, pct));
   return el(
     "div",
-    { class: "card dx-card" },
+    { class: "card ui-card" },
     el("h2", { class: "card-title" }, "📈 " + name),
     el("div", { class: "stat-value num" }, pct == null ? fmt.DASH : signedPct(pct)),
     el(
