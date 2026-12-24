@@ -1659,6 +1659,7 @@ html.money-fullscreen .nav-bar {
 .advisor-impact {
   font-weight: 700;
   white-space: nowrap;
+  justify-self: end;
 }
 
 .whatif-card,
@@ -1688,8 +1689,10 @@ html.money-fullscreen .nav-bar {
     grid-template-columns: 44px 1fr;
   }
 
-  .advisor-impact {
+  .advisor-impact,
+  .action-item > .muted.small {
     grid-column: 2;
+    justify-self: start;
   }
 }
 
