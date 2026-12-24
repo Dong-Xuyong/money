@@ -1,11 +1,11 @@
 # dong-ui
 
-CloudCLI-inspired shared theme for Dong's GitHub Pages apps (original code; not an AGPL fork).
+Canonical shared design system for Dong's Hub and GitHub Pages apps.
 
 ## Files
 
-- `theme.css` — HSL tokens, light/dark (`html.dark`), glass/card utilities, theme toggle styles
-- `theme.js` — `localStorage` key `dong-ui-theme`, system fallback, meta theme-color
+- `theme.css` — Warm-cream light (`#f6f4ef` / `#ffffff`) and obsidian dark (`#141414` / `#1f1f1f`) tokens, glass/card utilities, and Hub-only theme toggle styles
+- `theme.js` — Reads and applies `localStorage` key `dong-ui-theme` with `prefers-color-scheme` fallback, `<meta name="theme-color">` sync, and cross-tab `storage` sync. Never auto-injects a toggle button; the light/dark switch lives only in the Hub.
 
 ## Drop-in
 
@@ -15,10 +15,10 @@ CloudCLI-inspired shared theme for Dong's GitHub Pages apps (original code; not 
 <link href="https://fonts.googleapis.com/css2?family=Encode+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="dong-ui/theme.css" />
 <link rel="stylesheet" href="styles.css" />
-...
-<button type="button" data-dong-theme-toggle aria-label="Toggle color theme"></button>
 <script src="dong-ui/theme.js"></script>
 ```
+
+The theme toggle belongs only in the Hub. Money omits the toggle and automatically inherits the Hub's saved light/dark theme via `dong-ui/theme.js`.
 
 Optional early script in `<head>` (before CSS paint) is already handled by `theme.js` applying on load; put the script in `<head>` without `defer` if FOUC is noticeable.
 
