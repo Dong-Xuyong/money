@@ -250,7 +250,7 @@ test("advice view month switching works via chips and prev/next stepper buttons"
   const steppers = () => root.querySelectorAll("button.stepper-btn");
 
   // Starts on newest (Aug 2026): newer button disabled, older button enabled
-  assert.equal(root.querySelector("button.chip[aria-pressed='true']").textContent.trim(), "Aug 2026");
+  assert.equal(root.querySelector(".switcher-card button.chip[aria-pressed='true']").textContent.trim(), "Aug 2026");
   assert.equal(steppers()[0].getAttribute("disabled"), "");
   assert.equal(steppers()[1].getAttribute("disabled"), null);
   assert.match(root.textContent, /Outlier:/);
@@ -258,7 +258,7 @@ test("advice view month switching works via chips and prev/next stepper buttons"
 
   // Step to older month (Jul 2026)
   steppers()[1].click();
-  assert.equal(root.querySelector("button.chip[aria-pressed='true']").textContent.trim(), "Jul 2026");
+  assert.equal(root.querySelector(".switcher-card button.chip[aria-pressed='true']").textContent.trim(), "Jul 2026");
   assert.match(root.textContent, /July went mostly to groceries/);
   assert.match(root.textContent, /\+2 pts vs Jun/);
   assert.equal(steppers()[0].getAttribute("disabled"), null);
@@ -266,19 +266,19 @@ test("advice view month switching works via chips and prev/next stepper buttons"
 
   // Step to oldest month (Jun 2026): older button becomes disabled
   steppers()[1].click();
-  assert.equal(root.querySelector("button.chip[aria-pressed='true']").textContent.trim(), "Jun 2026");
+  assert.equal(root.querySelector(".switcher-card button.chip[aria-pressed='true']").textContent.trim(), "Jun 2026");
   assert.equal(steppers()[1].getAttribute("disabled"), "");
 
   // Step back to newer month (Jul 2026) and verify persistence across rerender
   steppers()[0].click();
-  assert.equal(root.querySelector("button.chip[aria-pressed='true']").textContent.trim(), "Jul 2026");
+  assert.equal(root.querySelector(".switcher-card button.chip[aria-pressed='true']").textContent.trim(), "Jul 2026");
   ctx.rerender();
-  assert.equal(root.querySelector("button.chip[aria-pressed='true']").textContent.trim(), "Jul 2026");
+  assert.equal(root.querySelector(".switcher-card button.chip[aria-pressed='true']").textContent.trim(), "Jul 2026");
 });
 
 test("months view switches months via chips and bar columns and renders MoM deltas", () => {
   const { root, ctx } = mount(renderMonths, sample);
-  assert.equal(root.querySelector("button.chip[aria-pressed='true']").textContent.trim(), "Jul 2026");
+  assert.equal(root.querySelector(".switcher-card button.chip[aria-pressed='true']").textContent.trim(), "Jul 2026");
   assert.match(root.textContent, /Avg monthly out/);
   assert.match(root.textContent, /\+€175\.64 vs Jun/);
 
