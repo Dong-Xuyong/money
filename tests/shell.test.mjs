@@ -19,12 +19,35 @@ test("sub-app has zero theme toggle and still loads canonical dong-ui", () => {
   assert.equal(html.includes("data-dong-theme-toggle"), false);
   assert.equal(html.includes("dong-theme-toggle"), false);
   assert.equal(html.includes("Toggle color theme"), false);
+  assert.equal(html.includes('data-icon="sun"'), false);
+  assert.equal(html.includes('data-icon="moon"'), false);
   assert.match(html, /dong-ui\/theme\.css/);
   assert.match(html, /dong-ui\/theme\.js/);
   assert.match(html, /Encode\+Sans/);
   assert.match(themeCss, /--bg-hex: #f6f4ef/);
   assert.match(themeCss, /--bg-hex: #141414/);
   assert.match(themeJs, /dong-ui-theme/);
+  assert.match(themeJs, /prefers-color-scheme:\s*dark/);
+  assert.match(themeJs, /addEventListener\("storage"/);
+  assert.match(themeJs, /never[\s\S]*auto-injects a toggle button/);
+});
+
+test("app source never mounts a theme toggle or sun/moon control", () => {
+  const files = [
+    "index.html",
+    "app.js",
+    "styles.css",
+    "views/ui.js",
+    "views/advice.js",
+    "views/advisor-panel.js",
+  ];
+  for (const file of files) {
+    const source = fs.readFileSync(new URL("../" + file, import.meta.url), "utf8");
+    assert.equal(source.includes("data-dong-theme-toggle"), false, file);
+    assert.equal(source.includes("dong-theme-toggle"), false, file);
+    assert.equal(source.includes("Toggle color theme"), false, file);
+    assert.equal(source.includes("toggleTheme"), false, file);
+  }
 });
 
 test("dong-ui layout tokens keep 16px cards, 999px chips, tabular numbers, and 44px taps", () => {

@@ -13,7 +13,7 @@ The shell is done. Four views are left. Each is **one file** and **one task**. B
 
 ### What the shell already does
 
-- `index.html` holds the topbar (Home link to https://dong-xuyong.github.io/, sync status, refresh, connection settings, theme toggle), the tabs, the Connect sync screen and the demo banner.
+- `index.html` holds the topbar (clickable **Money** title back to https://dong-xuyong.github.io/, sync status, refresh, connection settings), the tabs, the Connect sync screen and the demo banner. Theme follows the Hub; this app has no theme toggle.
 - `app.js` loads the data, checks `app === "finance"` and `version === 1`, and picks the tab from `location.hash`. It creates the four `<section id="view-<id>" class="view">` mount points inside `#views`, then dynamically imports the active view and calls its `render`. If a view throws, only that tab shows an error card.
 - Data source: a token in localStorage key `dong-gh-sync` is used to read `Dong-Xuyong/progress-sync` → `finance.json` at the repo root, with `progress-sync/finance.json` as the fallback. The data is reloaded on window focus and every 60 s. The app never writes.
 - `?demo=1` loads `fixtures/finance.sample.json` and `?demo=nulls` loads `fixtures/finance.nulls.json`. Both hold fake numbers only, and the nulls file is the edge-case fixture.
