@@ -1,6 +1,6 @@
 # Money
 
-Dong's read-only **Monthly Financial Briefing**: where the money went, one concrete win, one concrete change for next month, month-over-month trends, recurring costs, and savings goals.
+Dong's read-only **Monthly Financial Briefing**: a deterministic monthly advice and action plan, where the money went, one concrete win, one concrete change for next month, month-over-month trends, recurring costs, and savings goals.
 
 Live: https://dong-xuyong.github.io/money/
 
@@ -12,7 +12,8 @@ Demo: `?demo=1` loads `fixtures/finance.sample.json`, and `?demo=nulls` loads `f
 
 Layout:
 
-- `index.html`, `app.js`, `styles.css`: canonical `dong-ui` shell (`← Hub` topbar, 4 primary tabs — **Briefing** (`#advice`, default), **Trends** (`#months`), **Recurring** (`#subs`), **Plan** (`#savings` with sub-tabs for Categories, Budget, Weekly, Check, Overview), Hide amounts, full screen, connect screen). All legacy hash routes remain supported.
+- `index.html`, `app.js`, `styles.css`: canonical `dong-ui` shell (clickable **Money** title back to the apps hub, 4 primary tabs — **Briefing** (`#advice`, default), **Trends** (`#months`), **Recurring** (`#subs`), **Plan** (`#savings` with sub-tabs for Categories, Budget, Weekly, Check, Overview), Hide amounts, full screen, connect screen). Theme follows the Hub; this app has no theme toggle. All legacy hash routes remain supported.
+- `advisor.js`: deterministic monthly advisor — health and savings-rate diagnosis, category movers and leaks, recurring audit, emergency runway, a 3–5 step action plan, and a local what-if savings simulator.
 - `briefing.js`: pure null-safe advice extraction (`extractAdviceLines` supporting top-level keys, nested `review.lines`, and `summaryLines[]` fallback), monthly aggregation, month-over-month deltas, bucket outlier detection, and category drivers.
 - `sync-gate.js`: ask-first confirmation gate for write, sync, and shared token mutations.
 - `format.js`, `dom.js`, `practice.js`, `figures.js`, `waiting.js`: null-safe formatters (`null` always renders as `—`), DOM builder, and finance.json readers.

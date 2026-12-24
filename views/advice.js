@@ -13,6 +13,9 @@ import {
   reviewStamp,
   sentence,
 } from "../briefing.js";
+import { hasAdviceSource, monthlyAdvice } from "../advisor.js";
+import { monthEntries } from "../briefing.js";
+import { advisorCards } from "./advisor-panel.js";
 import { alertBanner, eyebrow, splitList, statusChip } from "./ui.js";
 
 export { extractAdviceLines };
@@ -21,8 +24,26 @@ const EMPTY = "Bellemere's monthly review will appear here once written to finan
 
 export function render(root, data, ctx) {
   const items = reviewItems(data);
+  const hide = !!(ctx && ctx.hideAmounts);
+
   if (!items.length) {
-    root.replaceChildren(emptyCard(data));
+    if (!hasAdviceSource(data)) {
+      root.replaceChildren(emptyCard(data));
+      return;
+    }
+    const months = monthEntries(data);
+    const selectedMonth = months.find((row) => row.month === ctx.state.adviceMonth) || months[months.length - 1] || null;
+    const monthYm = selectedMonth ? selectedMonth.month : "";
+    ctx.state.adviceMonth = monthYm;
+    const selectMonth = (month) => {
+      ctx.state.adviceMonth = month;
+      ctx.state.whatIfTrim = {};
+      ctx.rerender();
+    };
+    const advice = monthlyAdvice(data, { month: monthYm });
+    const switcher = months.length ? monthChipSwitcher(months.map((row) => ({ key: row.month, label: fmt.monthLabel(row.month) })), monthYm, selectMonth) : { node: null, selectedChip: null };
+    root.replaceChildren(...[switcher.node, ...advisorCards(advice, ctx), emptyCard(data)].filter(Boolean));
+    if (switcher.selectedChip) switcher.selectedChip.scrollIntoView({ block: "nearest", inline: "nearest" });
     return;
   }
 
@@ -32,21 +53,48 @@ export function render(root, data, ctx) {
   );
   const selected = items[selectedIndex] || items[0];
   ctx.state.reviewKey = selected.key;
+  if (ctx.state.adviceMonth !== selected.month) {
+    ctx.state.adviceMonth = selected.month;
+    ctx.state.whatIfTrim = {};
+  }
 
   const select = (key) => {
     ctx.state.reviewKey = key;
     ctx.rerender();
   };
 
-  const hide = !!(ctx && ctx.hideAmounts);
   const snap = monthSnapshot(data, selected, items, hide);
+  const advice = monthlyAdvice(data, { month: selected.month });
 
   const { node: switcher, selectedChip } = monthSwitcher(items, selectedIndex, select);
   const hero = briefingHeroCard(snap, ctx, hide);
   const details = detailGrid(snap, ctx, hide);
 
-  root.replaceChildren(...[switcher, hero, details].filter(Boolean));
+  root.replaceChildren(...[switcher, ...advisorCards(advice, ctx), hero, details].filter(Boolean));
   if (selectedChip) selectedChip.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+function monthChipSwitcher(items, selectedKey, select) {
+  let selectedChip = null;
+  const chips = items.map((item) => {
+    const pressed = item.key === selectedKey;
+    const chip = el(
+      "button",
+      {
+        type: "button",
+        class: "chip ui-chip",
+        "aria-pressed": pressed ? "true" : "false",
+        onclick: () => select(item.key),
+      },
+      item.label
+    );
+    if (pressed) selectedChip = chip;
+    return chip;
+  });
+  return {
+    node: el("div", { class: "card ui-card switcher-card" }, el("div", { class: "chips", "aria-label": "Months" }, chips)),
+    selectedChip,
+  };
 }
 
 function emptyCard(data) {

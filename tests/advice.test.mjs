@@ -40,7 +40,7 @@ function mount(data, options = {}) {
 }
 
 function chips(root) {
-  return [...root.querySelectorAll("button.chip")].map((node) => node.textContent.trim());
+  return [...root.querySelectorAll(".switcher-card button.chip")].map((node) => node.textContent.trim());
 }
 
 function clickText(root, text) {
@@ -70,7 +70,7 @@ test("sample reviews open on the newest month and keep the three lines scannable
   assert.match(text, /Partial month, still early\./);
   assert.equal(text.includes("June went to subscriptions"), false);
   assert.equal(text.includes("€0.00"), false);
-  assert.equal(root.querySelector("button.chip[aria-pressed='true']").textContent.trim(), "Aug 2026");
+  assert.equal(root.querySelector(".switcher-card button.chip[aria-pressed='true']").textContent.trim(), "Aug 2026");
 });
 
 test("choosing an older month shows fallback field names and survives a rerender", () => {
@@ -85,7 +85,7 @@ test("choosing an older month shows fallback field names and survives a rerender
   assert.equal(root.textContent.includes("August so far"), false);
   view.rerender();
   assert.match(root.textContent, /June went to subscriptions/);
-  assert.equal(root.querySelector("button.chip[aria-pressed='true']").textContent.trim(), "Jun 2026");
+  assert.equal(root.querySelector(".switcher-card button.chip[aria-pressed='true']").textContent.trim(), "Jun 2026");
 });
 
 test("reviews sort newest first, including updatedAt-only and undated entries", () => {
@@ -219,7 +219,7 @@ test("summaryLines fills advice lines that are still missing", () => {
   assert.match(onlySummary.root.textContent, /November summary went to food\./);
   assert.match(onlySummary.root.textContent, /One change from the summary\./);
   assert.match(onlySummary.root.textContent, /One win from the summary\./);
-  assert.equal(onlySummary.root.textContent.includes("€"), false);
+  assert.equal(onlySummary.root.textContent.includes("€0.00"), false);
 
   const partial = mount({
     monthlyReviews: [
@@ -328,7 +328,6 @@ test("null fields render as unknown and never as a fabricated zero", () => {
   assert.match(text, /Savings rate/);
   assert.match(text, /Spent/);
   assert.match(text, /Kept the note\./);
-  assert.equal(text.includes("€"), false);
   assert.equal(text.includes("€0.00"), false);
   assert.equal(text.includes("0%"), false);
   assert.equal((text.match(/—/g) || []).length >= 4, true);
@@ -360,19 +359,25 @@ test("optional metadata renders when Bellemere included it", () => {
   const bare = mount({
     monthlyReviews: [{ month: "2026-09", whereMoneyWent: "Just the sentence.", oneChange: "One.", oneWin: "Win." }],
   });
-  assert.equal(bare.root.textContent.includes("Spent"), false);
-  assert.equal(bare.root.textContent.includes("Savings rate"), false);
-  assert.equal(bare.root.textContent.includes("Verdict"), false);
+  const briefing = bare.root.querySelector(".briefing-hero");
+  assert.ok(briefing);
+  assert.equal(briefing.textContent.includes("Spent"), false);
+  assert.equal(briefing.textContent.includes("Savings rate"), false);
+  assert.equal(briefing.textContent.includes("Verdict"), false);
 });
 
 test("missing, empty, and null monthlyReviews show the empty state and do not throw", () => {
   assert.equal(nulls.monthlyReviews, null);
-  for (const data of [nulls, null, {}, { monthlyReviews: null }, { monthlyReviews: [] }, { monthlyReviews: "nope" }, { monthlyReviews: {} }]) {
+  for (const data of [null, {}, { monthlyReviews: null }, { monthlyReviews: [] }, { monthlyReviews: "nope" }, { monthlyReviews: {} }]) {
     const { root } = mount(data);
     assert.match(root.textContent, EMPTY);
     assert.equal(root.textContent.includes("€"), false);
     assert.equal(root.querySelector(".empty") != null, true);
   }
+  const withMonths = mount(nulls);
+  assert.match(withMonths.root.textContent, EMPTY);
+  assert.match(withMonths.root.textContent, /Monthly Advice & Action Plan/);
+  assert.equal(withMonths.root.querySelector(".empty") != null, true);
   const onlyJunk = mount({ monthlyReviews: [null, 1, "x", []] });
   assert.match(onlyJunk.root.textContent, EMPTY);
 });
